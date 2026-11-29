@@ -1,0 +1,23 @@
+# Local settings and credentials: copy application-dev.example.yml on another PC.
+**/application-dev.yml
+**/application-local.yml
+**/.env
+**/.env.local
+*.pem
+*.key
+*.p12
+*.pfx
+
+# IDE files and build outputs
+.idea/
+**/.idea/
+*.iml
+*.iws
+*.ipr
+**/target/
+**/out/
+**/node_modules/
+*.class
+*.log
+.DS_Store
+Thumbs.db

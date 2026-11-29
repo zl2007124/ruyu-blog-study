@@ -1,0 +1,51 @@
+spring:
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://localhost:3306/blog?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai
+    username: root
+    password: "" # Fill in your own password
+
+  data:
+    redis:
+      host: localhost
+      port: 6379
+      password: "" # Fill in your own password
+      database: 0
+      timeout: 10000
+
+  rabbitmq:
+    host: localhost
+    port: 5672
+    username: guest
+    password: "" # Fill in your own password
+
+  mail:
+    host: smtp.qq.com
+    port: 465
+    username: 你的邮箱
+    password: "" # Fill in your own password
+    properties:
+      mail:
+        smtp:
+          auth: true
+          ssl:
+            enable: true
+
+# MinIO 对象存储
+minio:
+  endpoint: http://localhost:9000
+  accessKey: your-access-key
+  secretKey: your-secret-key
+  bucketName: blog
+
+# JWT 配置
+jwt:
+  # 密钥（生产环境务必换掉）
+  key: replace-with-a-long-random-secret
+  # 有效时间（天）
+  expire: 7
+
+mybatis-plus:
+  global-config:
+    db-config:
+      id-type: auto

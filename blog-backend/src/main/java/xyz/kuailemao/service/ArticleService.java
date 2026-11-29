@@ -1,0 +1,35 @@
+package xyz.kuailemao.service;
+
+import xyz.kuailemao.domain.entity.Article;
+import xyz.kuailemao.domain.response.ResponseResult;
+
+/**
+ * 文章服务接口（Day 3 + Day 11 实现）。
+ */
+public interface ArticleService {
+
+    /**
+     * 分页查询文章列表（Day 3 实现 MyBatis-Plus 分页）
+     */
+    ResponseResult<?> listArticle(Integer page, Integer pageSize, Long categoryId, String keyword);
+
+    /**
+     * 查询文章详情（Day 11 实现：加 Redis 缓存 + 防穿透）
+     */
+    ResponseResult<Article> getArticleDetail(Long id);
+
+    /**
+     * 新增文章
+     */
+    ResponseResult<Void> addArticle(Article article);
+
+    /**
+     * 修改文章（注意：修改后要删除/更新缓存）
+     */
+    ResponseResult<Void> updateArticle(Article article);
+
+    /**
+     * 删除文章
+     */
+    ResponseResult<Void> deleteArticle(Long id);
+}
