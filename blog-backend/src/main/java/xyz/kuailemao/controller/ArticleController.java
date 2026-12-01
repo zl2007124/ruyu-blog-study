@@ -1,5 +1,6 @@
 package xyz.kuailemao.controller;
 
+import jakarta.annotation.Resource;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -11,6 +12,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import xyz.kuailemao.domain.entity.Article;
 import xyz.kuailemao.domain.response.ResponseResult;
+import xyz.kuailemao.service.ArticleService;
 
 /**
  * 文章接口（Day 3 + Day 11 实现）。
@@ -19,6 +21,8 @@ import xyz.kuailemao.domain.response.ResponseResult;
 @RequestMapping("/article")
 public class ArticleController {
 
+    @Resource
+    private ArticleService articleService;
     /**
      * 分页查询文章列表
      */
@@ -27,8 +31,7 @@ public class ArticleController {
                                   @RequestParam(defaultValue = "10") Integer pageSize,
                                   @RequestParam(required = false) Long categoryId,
                                   @RequestParam(required = false) String keyword) {
-        // TODO: Day 3 实现
-        throw new UnsupportedOperationException("TODO: Day 3 实现 list 接口");
+         return articleService.listArticle(page, pageSize, categoryId, keyword);
     }
 
     /**
