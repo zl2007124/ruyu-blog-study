@@ -5,9 +5,15 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 import xyz.kuailemao.domain.entity.Article;
+import xyz.kuailemao.domain.entity.Category;
 import xyz.kuailemao.domain.response.ResponseResult;
+import xyz.kuailemao.domain.vo.ArticleListVO;
 import xyz.kuailemao.mapper.ArticleMapper;
+import xyz.kuailemao.mapper.CategoryMapper;
 import xyz.kuailemao.service.ArticleService;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * 文章服务实现（Day 3 + Day 11 实现）。
@@ -24,9 +30,10 @@ public class ArticleServiceImpl implements ArticleService {
     @Resource
     private ArticleMapper articleMapper;
 
+    @Resource
+    private CategoryMapper categoryMapper;
     @Override
     public ResponseResult<?> listArticle(Integer page, Integer pageSize, Long categoryId, String keyword) {
-        // TODO: Day 3 实现 —— 用 MyBatis-Plus 的 Page + LambdaQueryWrapper 组合查询
        if(page==null||page<1)
        {
            return ResponseResult.failure("页码参数错误");
@@ -56,7 +63,40 @@ public class ArticleServiceImpl implements ArticleService {
         condition.orderByDesc("id");
         //执行分页查询
         articleMapper.selectPage(articlePage, condition);
-        return ResponseResult.success(articlePage);
+        // 准备一个列表，存放转换后的文章
+        List<ArticleListVO> voList = new ArrayList<>();
+        for (Article article : articlePage.getRecords())
+        {
+            ArticleListVO articleVO = new  ArticleListVO();
+            articleVO.setId(article.getId());
+            articleVO.setArticleTitle(article.getArticleTitle());
+            articleVO.setArticleCover(article.getArticleCover());
+            articleVO.setCategoryId(article.getCategoryId());
+            articleVO.setVisitCount(article.getVisitCount());
+            articleVO.setCreateTime(article.getCreateTime());
+            // 先设置默认分类名称
+            articleVO.setCategoryName("未分类");
+            // 有分类编号时，再去查询分类
+            if (article.getCategoryId() != null) {
+                Category category =
+                        categoryMapper.selectById(article.getCategoryId());
+                // 查到分类，才取出分类名称
+                if (category != null) {
+                    articleVO.setCategoryName(category.getCategoryName());
+                }
+            }
+            // 将这一篇文章的返回对象加入列表
+            voList.add(articleVO);
+        }
+        // 创建新的分页对象，保留原查询的分页信息
+        Page<ArticleListVO> articlePageVO = new Page<>(
+                articlePage.getCurrent(),
+                articlePage.getSize(),
+                articlePage.getTotal()
+        );
+        // 把转换后的文章列表放进去
+        articlePageVO.setRecords(voList);
+        return ResponseResult.success(articlePageVO);
     }
 
     @Override
