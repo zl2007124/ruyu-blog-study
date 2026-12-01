@@ -57,4 +57,10 @@ public class CategoryController {
     public ResponseResult<Void> updateCategory(@RequestBody @Valid CategoryDTO categoryDTO) {
         return categoryService.updateCategory(categoryDTO);
     }
+    @DeleteMapping("/back/delete")
+    @Operation(summary ="删除分类")
+    @AccessLimit(seconds= 60,maxCount = 30)
+    public ResponseResult<Void> deleteCategory(@RequestBody List<Long> ids) {
+        return categoryService.deleteCategoryByIds(ids);
+    }
 }

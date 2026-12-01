@@ -20,4 +20,6 @@ public interface CategoryService {
     ResponseResult<Void> addCategory(CategoryDTO categoryDTO);
 
     ResponseResult<Void> updateCategory(@Valid CategoryDTO categoryDTO);
+
+    ResponseResult<Void> deleteCategoryByIds(List<Long> ids);
 }

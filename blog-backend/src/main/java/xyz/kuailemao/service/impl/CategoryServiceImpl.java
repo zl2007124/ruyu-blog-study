@@ -119,4 +119,36 @@ public class CategoryServiceImpl extends ServiceImpl<CategoryMapper, Category> i
             return ResponseResult.failure("分类更新失败");
         return ResponseResult.success();
     }
+
+    @Override
+    public ResponseResult<Void> deleteCategoryByIds(List<Long> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return ResponseResult.failure("请选择要删除的分类");
+        }
+        for (Long id : ids) {
+            if (id == null || id <= 0) {
+                return ResponseResult.failure("分类ID不合法");
+            }
+            Category category = categoryMapper.selectById(id);
+            if (category == null) {
+                return ResponseResult.failure("分类不存在，ID：" + id);
+            }
+        }
+        // 第 1 步：查询分类下是否有文章
+        QueryWrapper<Article> condition = new QueryWrapper<>();
+        condition.in("category_id", ids);
+        long articleCount = articleMapper.selectCount(condition);
+        // 第 2 步：判断分类下是否有文章
+        if(articleCount > 0)
+        {
+            return ResponseResult.failure("分类下有文章，不能删除");
+        }
+
+        // 第 3 步：删除分类
+        int count  = categoryMapper.deleteBatchIds(ids);
+        // 第 4 步：判断分类是否删除成功
+        if(count == 0)
+            return ResponseResult.failure("分类删除失败");
+        return ResponseResult.success();
+    }
 }

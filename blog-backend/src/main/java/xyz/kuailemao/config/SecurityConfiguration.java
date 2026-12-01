@@ -45,14 +45,17 @@ public class SecurityConfiguration {
                         "/webjars/**", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
                 .requestMatchers(HttpMethod.PUT, "/category/back/add").permitAll()
                 .requestMatchers(HttpMethod.POST, "/category/back/update").permitAll()
+                .requestMatchers(HttpMethod.DELETE, "/category/back/delete").permitAll()
                 .anyRequest().denyAll());
 
 
         http.csrf(csrf -> csrf
-                .ignoringRequestMatchers(
-                        "/category/back/add",
-                        "/category/back/update"
-                ));
+                        .ignoringRequestMatchers(
+                                "/category/back/add",
+                                "/category/back/update",
+                                "/category/back/delete"
+                        )
+                );
 
 
         // TODO: Day 7 实现完整的登录、JWT 和 RBAC，再逐步配置其他接口的权限。
