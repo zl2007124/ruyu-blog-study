@@ -41,7 +41,7 @@ minio:
 # JWT 配置
 jwt:
   # 密钥（生产环境务必换掉）
-  key: replace-with-a-long-random-secret
+  key: xiaoheizuishuai-xiaoheitianxiadiyishuai-xiaohei666
   # 有效时间（天）
   expire: 7
 

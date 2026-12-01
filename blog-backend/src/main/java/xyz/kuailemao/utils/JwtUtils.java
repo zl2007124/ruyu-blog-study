@@ -1,7 +1,14 @@
 package xyz.kuailemao.utils;
 
 import org.springframework.stereotype.Component;
+import org.springframework.beans.factory.annotation.Value;
+import com.auth0.jwt.JWT;
+import com.auth0.jwt.algorithms.Algorithm;
+import com.auth0.jwt.interfaces.DecodedJWT;
 
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.Date;
 /**
  * JWT 工具类（核心，Day 6 实现）。
  *
@@ -17,8 +24,11 @@ import org.springframework.stereotype.Component;
 @Component
 public class JwtUtils {
 
-    // TODO: 注入密钥和过期时间（@Value("${jwt.key}")、@Value("${jwt.expire}")）
 
+     @Value("${jwt.key}")
+       private String key;
+    @Value("${jwt.expire}")
+       private int expireDays;
     /**
      * 生成 token
      * @param userId 用户 id
@@ -26,8 +36,23 @@ public class JwtUtils {
      * @return JWT 字符串
      */
     public String createToken(Long userId, String username) {
-        // TODO: 实现 token 生成
-        throw new UnsupportedOperationException("TODO: Day 6 实现 createToken");
+
+        // 1. 准备签名算法和密钥
+        Algorithm algorithm = Algorithm.HMAC256(key);
+
+        // 2. 计算过期时间
+        Instant now = Instant.now();
+        Instant expiresAt = now.plus(expireDays, ChronoUnit.DAYS);
+
+        // 3. 放入用户信息，并签名生成 token
+        String token = JWT.create()
+                .withClaim("userId", userId)
+                .withClaim("username", username)
+                .withIssuedAt(Date.from(now))
+                .withExpiresAt(Date.from(expiresAt))
+                .sign(algorithm);
+
+        return token;
     }
 
     /**
@@ -36,7 +61,20 @@ public class JwtUtils {
      * @return 校验通过返回 claims 信息，失败抛异常
      */
     public Long parseTokenAndGetUserId(String token) {
-        // TODO: 实现 token 解析，返回用户 id
-        throw new UnsupportedOperationException("TODO: Day 6 实现 parseTokenAndGetUserId");
+
+        Algorithm algorithm = Algorithm.HMAC256(key);
+
+        // 校验签名和过期时间，失败会抛异常
+        DecodedJWT decodedJWT = JWT.require(algorithm)
+                .build()
+                .verify(token);
+
+        Long userId = decodedJWT.getClaim("userId").asLong();
+
+        if (userId == null || userId <= 0) {
+            throw new IllegalArgumentException("登录凭证缺少有效用户编号");
+        }
+
+        return userId;
     }
 }

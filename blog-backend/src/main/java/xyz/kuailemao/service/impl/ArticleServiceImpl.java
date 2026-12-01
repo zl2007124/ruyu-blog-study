@@ -4,19 +4,22 @@ import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import xyz.kuailemao.domain.DTO.ArticleAddDTO;
 import xyz.kuailemao.domain.entity.Article;
+import xyz.kuailemao.domain.entity.ArticleTag;
 import xyz.kuailemao.domain.entity.Category;
 import xyz.kuailemao.domain.response.ResponseResult;
 import xyz.kuailemao.domain.vo.ArticleDetailVO;
 import xyz.kuailemao.domain.vo.ArticleListVO;
+import xyz.kuailemao.exceptions.BusinessException;
 import xyz.kuailemao.mapper.ArticleMapper;
+import xyz.kuailemao.mapper.ArticleTagMapper;
 import xyz.kuailemao.mapper.CategoryMapper;
+import xyz.kuailemao.mapper.TagMapper;
 import xyz.kuailemao.service.ArticleService;
 
-import java.util.ArrayList;
-import java.util.Date;
-import java.util.List;
+import java.util.*;
 
 /**
  * 文章服务实现（Day 3 + Day 11 实现）。
@@ -35,6 +38,13 @@ public class ArticleServiceImpl implements ArticleService {
 
     @Resource
     private CategoryMapper categoryMapper;
+
+    @Resource
+    private TagMapper tagMapper;
+
+    @Resource
+    private ArticleTagMapper articleTagMapper;
+
     @Override
     public ResponseResult<?> listArticle(Integer page, Integer pageSize, Long categoryId, String keyword) {
        if(page==null||page<1)
@@ -149,6 +159,7 @@ public class ArticleServiceImpl implements ArticleService {
 
     }
 
+    @Transactional(rollbackFor = Exception.class)
     @Override
     public ResponseResult<Void> addArticle(ArticleAddDTO articleAddDTO) {
 
@@ -156,6 +167,20 @@ public class ArticleServiceImpl implements ArticleService {
             return ResponseResult.failure("参数错误");
         if(categoryMapper.selectById(articleAddDTO.getCategoryId()) == null)
             return ResponseResult.failure("分类不存在");
+
+        Set<Long> tagIdSet = new HashSet<>();
+        if (articleAddDTO.getTagIds() != null) {
+            for (Long tagId : articleAddDTO.getTagIds()) {
+                //是否存在
+                if (tagMapper.selectById(tagId) == null) {
+                    return ResponseResult.failure("标签不存在");
+                }
+                //是否重复
+                if(!tagIdSet.add(tagId))
+                    return ResponseResult.failure("标签重复");
+            }
+        }
+
 
         Article article = new Article();
         // 本地练习：这里使用数据库中确实存在的用户编号
@@ -181,8 +206,25 @@ public class ArticleServiceImpl implements ArticleService {
         article.setArticleCover(cover);
 
         int result = articleMapper.insert(article);
+        if(result<=0)
+            throw new BusinessException("保存文章失败");
+         Long articleId = article.getId();
 
-        return result > 0 ? ResponseResult.success() : ResponseResult.failure("添加失败");
+         if (articleAddDTO.getTagIds() != null) {
+             for (Long tagId : articleAddDTO.getTagIds()) {
+                 ArticleTag articleTag = new ArticleTag();
+                 articleTag.setArticleId(articleId);
+                 articleTag.setTagId(tagId);
+                 articleTag.setCreateTime(new Date());
+                 articleTag.setIsDeleted(0);
+                  int result2 = articleTagMapper.insert(articleTag);
+                  if(result2<=0)
+                      throw new BusinessException("保存文章标签失败");
+
+             }
+         }
+
+        return ResponseResult.success();
     }
 
     @Override

@@ -3,6 +3,8 @@ package xyz.kuailemao.domain.DTO;
 import jakarta.validation.constraints.*;
 import lombok.Data;
 
+import java.util.List;
+
 @Data
 public class ArticleAddDTO {
 
@@ -28,4 +30,6 @@ public class ArticleAddDTO {
     @Min(value = 1, message = "文章状态不合法")
     @Max(value = 3, message = "文章状态不合法")
     private Integer status;
+
+    private List<@NotNull @Positive Long> tagIds;
 }
