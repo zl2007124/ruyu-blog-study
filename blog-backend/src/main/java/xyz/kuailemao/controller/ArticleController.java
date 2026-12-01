@@ -1,6 +1,7 @@
 package xyz.kuailemao.controller;
 
 import jakarta.annotation.Resource;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -10,8 +11,10 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import xyz.kuailemao.domain.DTO.ArticleAddDTO;
 import xyz.kuailemao.domain.entity.Article;
 import xyz.kuailemao.domain.response.ResponseResult;
+import xyz.kuailemao.domain.vo.ArticleDetailVO;
 import xyz.kuailemao.service.ArticleService;
 
 /**
@@ -38,18 +41,18 @@ public class ArticleController {
      * 文章详情
      */
     @GetMapping("/{id}")
-    public ResponseResult<Article> detail(@PathVariable Long id) {
+    public ResponseResult<ArticleDetailVO> detail(@PathVariable Long id) {
         // TODO: Day 11 实现（走缓存）
-        throw new UnsupportedOperationException("TODO: Day 11 实现 detail 接口");
+        return articleService.getArticleDetail(id);
     }
 
     /**
      * 新增文章（需登录 + 权限校验）
      */
     @PostMapping
-    public ResponseResult<Void> add(@RequestBody Article article) {
+    public ResponseResult<Void> add(@RequestBody @Valid ArticleAddDTO articleAddDTO) {
         // TODO: Day 3 实现，Day 8 加权限校验（@PreAuthorize）
-        throw new UnsupportedOperationException("TODO: 实现 add 接口");
+       return articleService.addArticle(articleAddDTO);
     }
 
     /**

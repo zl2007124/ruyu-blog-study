@@ -4,15 +4,18 @@ import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
+import xyz.kuailemao.domain.DTO.ArticleAddDTO;
 import xyz.kuailemao.domain.entity.Article;
 import xyz.kuailemao.domain.entity.Category;
 import xyz.kuailemao.domain.response.ResponseResult;
+import xyz.kuailemao.domain.vo.ArticleDetailVO;
 import xyz.kuailemao.domain.vo.ArticleListVO;
 import xyz.kuailemao.mapper.ArticleMapper;
 import xyz.kuailemao.mapper.CategoryMapper;
 import xyz.kuailemao.service.ArticleService;
 
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.List;
 
 /**
@@ -100,15 +103,86 @@ public class ArticleServiceImpl implements ArticleService {
     }
 
     @Override
-    public ResponseResult<Article> getArticleDetail(Long id) {
+    public ResponseResult<ArticleDetailVO> getArticleDetail(Long id) {
         // TODO: Day 11 实现 —— 先查缓存，未命中查 DB 并回写缓存
-        throw new UnsupportedOperationException("TODO: Day 11 实现 getArticleDetail");
+        // 编号必须是正数
+        if (id == null || id <= 0) {
+            return ResponseResult.failure("文章编号参数错误");
+        }
+
+        Article article = articleMapper.selectById(id);
+
+// 查不到文章
+        if (article == null) {
+            return ResponseResult.failure("文章不存在或已下架");
+        }
+
+// 状态为空，或者不是公开状态，都不能返回
+        if (article.getStatus() == null || article.getStatus() != 1) {
+            return ResponseResult.failure("文章不存在或已下架");
+        }
+
+        ArticleDetailVO articleDetailVO = new ArticleDetailVO();
+
+        articleDetailVO.setId(article.getId());
+        articleDetailVO.setArticleTitle(article.getArticleTitle());
+        articleDetailVO.setArticleCover(article.getArticleCover());
+        articleDetailVO.setArticleContent(article.getArticleContent());
+        articleDetailVO.setCategoryId(article.getCategoryId());
+        articleDetailVO.setVisitCount(article.getVisitCount());
+        articleDetailVO.setCreateTime(article.getCreateTime());
+        articleDetailVO.setArticleType(article.getArticleType());
+        articleDetailVO.setUpdateTime(article.getUpdateTime());
+        // 先设置默认分类名称
+        articleDetailVO.setCategoryName("未分类");
+        // 有分类编号时，再去查询分类
+        if (article.getCategoryId() != null) {
+            Category category =
+                    categoryMapper.selectById(article.getCategoryId());
+            // 查到分类，才取出分类名称
+            if (category != null) {
+                articleDetailVO.setCategoryName(category.getCategoryName());
+            }
+        }
+
+        return ResponseResult.success(articleDetailVO);
+
     }
 
     @Override
-    public ResponseResult<Void> addArticle(Article article) {
-        // TODO: Day 3 实现
-        throw new UnsupportedOperationException("TODO: Day 3 实现 addArticle");
+    public ResponseResult<Void> addArticle(ArticleAddDTO articleAddDTO) {
+
+        if(articleAddDTO == null)
+            return ResponseResult.failure("参数错误");
+        if(categoryMapper.selectById(articleAddDTO.getCategoryId()) == null)
+            return ResponseResult.failure("分类不存在");
+
+        Article article = new Article();
+        // 本地练习：这里使用数据库中确实存在的用户编号
+        article.setUserId(1L);
+        // 新文章的初始值
+        article.setIsTop(0);
+        article.setVisitCount(0L);
+        article.setIsDeleted(0);
+
+        article.setArticleTitle(articleAddDTO.getArticleTitle());
+        article.setArticleCover(articleAddDTO.getArticleCover());
+        article.setArticleContent(articleAddDTO.getArticleContent());
+        article.setCategoryId(articleAddDTO.getCategoryId());
+        article.setArticleType(articleAddDTO.getArticleType());
+        article.setStatus(articleAddDTO.getStatus());
+        article.setCreateTime(new Date());
+        article.setUpdateTime(new Date());
+
+        String cover = articleAddDTO.getArticleCover();
+        if (cover == null) {
+            cover = "";
+        }
+        article.setArticleCover(cover);
+
+        int result = articleMapper.insert(article);
+
+        return result > 0 ? ResponseResult.success() : ResponseResult.failure("添加失败");
     }
 
     @Override

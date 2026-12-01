@@ -47,6 +47,8 @@ public class SecurityConfiguration {
                 .requestMatchers(HttpMethod.POST, "/category/back/update").permitAll()
                 .requestMatchers(HttpMethod.DELETE, "/category/back/delete").permitAll()
                 .requestMatchers(HttpMethod.GET, "/article/list").permitAll()
+                .requestMatchers(HttpMethod.GET, "/article/{id}").permitAll()
+                .requestMatchers(HttpMethod.POST, "/article").permitAll()
                 .anyRequest().denyAll());
 
 
@@ -54,7 +56,8 @@ public class SecurityConfiguration {
                         .ignoringRequestMatchers(
                                 "/category/back/add",
                                 "/category/back/update",
-                                "/category/back/delete"
+                                "/category/back/delete",
+                                "/article"
                         )
                 );
 

@@ -1,7 +1,9 @@
 package xyz.kuailemao.service;
 
+import xyz.kuailemao.domain.DTO.ArticleAddDTO;
 import xyz.kuailemao.domain.entity.Article;
 import xyz.kuailemao.domain.response.ResponseResult;
+import xyz.kuailemao.domain.vo.ArticleDetailVO;
 
 /**
  * 文章服务接口（Day 3 + Day 11 实现）。
@@ -16,12 +18,12 @@ public interface ArticleService {
     /**
      * 查询文章详情（Day 11 实现：加 Redis 缓存 + 防穿透）
      */
-    ResponseResult<Article> getArticleDetail(Long id);
+    ResponseResult<ArticleDetailVO> getArticleDetail(Long id);
 
     /**
      * 新增文章
      */
-    ResponseResult<Void> addArticle(Article article);
+    ResponseResult<Void> addArticle(ArticleAddDTO articleaddDTO);
 
     /**
      * 修改文章（注意：修改后要删除/更新缓存）
