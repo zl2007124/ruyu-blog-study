@@ -1,6 +1,7 @@
 package xyz.kuailemao.service;
 
 
+import jakarta.validation.Valid;
 import xyz.kuailemao.domain.DTO.CategoryDTO;
 import xyz.kuailemao.domain.response.ResponseResult;
 import xyz.kuailemao.domain.vo.CategoryVO;
@@ -17,4 +18,6 @@ public interface CategoryService {
     CategoryVO getCategoryById(Long id);
 
     ResponseResult<Void> addCategory(CategoryDTO categoryDTO);
+
+    ResponseResult<Void> updateCategory(@Valid CategoryDTO categoryDTO);
 }

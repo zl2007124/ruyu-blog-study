@@ -94,4 +94,29 @@ public class CategoryServiceImpl extends ServiceImpl<CategoryMapper, Category> i
         categoryMapper.insert(category);
         return ResponseResult.success();
     }
+
+    @Override
+    public ResponseResult<Void> updateCategory(CategoryDTO categoryDTO) {
+        if(categoryDTO == null)
+        {
+            return ResponseResult.failure("分类信息不能为空");
+        }
+        if(categoryDTO.getId()==null)
+        {
+            return ResponseResult.failure("分类id不能为空");
+        }
+        if(categoryDTO.getCategoryName() == null)
+        {
+            return ResponseResult.failure("分类名称不能为空");
+        }
+        Category category = categoryMapper.selectById(categoryDTO.getId());
+        if(category == null)
+            return ResponseResult.failure("分类不存在");
+        category.setUpdateTime(new Date());
+        category.setCategoryName(categoryDTO.getCategoryName());
+        int row = categoryMapper.updateById(category);
+        if(row == 0)
+            return ResponseResult.failure("分类更新失败");
+        return ResponseResult.success();
+    }
 }

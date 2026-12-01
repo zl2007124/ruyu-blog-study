@@ -50,4 +50,11 @@ public class CategoryController {
     public ResponseResult<Void> addCategory(@RequestBody @Valid CategoryDTO categoryDTO) {
         return categoryService.addCategory(categoryDTO);
     }
+
+    @PostMapping("/back/update")
+    @Operation(summary = "修改分类")
+    @AccessLimit(seconds = 60, maxCount = 30)
+    public ResponseResult<Void> updateCategory(@RequestBody @Valid CategoryDTO categoryDTO) {
+        return categoryService.updateCategory(categoryDTO);
+    }
 }
