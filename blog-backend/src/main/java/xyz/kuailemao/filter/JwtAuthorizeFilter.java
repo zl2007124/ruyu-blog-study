@@ -10,22 +10,32 @@ import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.filter.OncePerRequestFilter;
 import xyz.kuailemao.domain.LoginUser;
+import xyz.kuailemao.domain.entity.Permission;
+import xyz.kuailemao.domain.entity.Role;
 import xyz.kuailemao.domain.entity.User;
+import xyz.kuailemao.mapper.PermissionMapper;
+import xyz.kuailemao.mapper.RoleMapper;
 import xyz.kuailemao.mapper.UserMapper;
 import xyz.kuailemao.utils.JwtUtils;
 
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 
 public class JwtAuthorizeFilter extends OncePerRequestFilter {
 
     private final JwtUtils jwtUtils;
     private final UserMapper userMapper;
-
+    private final RoleMapper roleMapper;
+    private final PermissionMapper permissionMapper;
     // 创建过滤器时，把它需要的两个工具传进来
-    public JwtAuthorizeFilter(JwtUtils jwtUtils, UserMapper userMapper) {
+    public JwtAuthorizeFilter(JwtUtils jwtUtils, UserMapper userMapper, RoleMapper roleMapper, PermissionMapper permissionMapper) {
         this.jwtUtils = jwtUtils;
         this.userMapper = userMapper;
+        this.roleMapper = roleMapper;
+        this.permissionMapper = permissionMapper;
     }
 
     @Override
@@ -65,15 +75,25 @@ public class JwtAuthorizeFilter extends OncePerRequestFilter {
 
         LoginUser loginUser = new LoginUser();
         loginUser.setUser(user);
-
-        // 当前先使用空权限列表，第十二课再查询真实权限
-        loginUser.setPermissions(new ArrayList<>());
-
         // 用户不存在、已删除或者被禁用，不能建立登录身份
         if (!loginUser.isEnabled()) {
             filterChain.doFilter(request, response);
             return;
         }
+        //查询权限
+        List<Role> roles = roleMapper.selectRolesByUserId(userId);
+        Set<String> permissionKeys = new HashSet<>();
+        for (Role role : roles) {
+            List<Permission> permissions = permissionMapper.selectPermissionsByRoleId(role.getId());
+            for (Permission permission : permissions) {
+                String key = permission.getPermissionKey();
+
+                if (key != null && !key.isBlank()) {
+                    permissionKeys.add(key);
+                }
+            }
+        }
+        loginUser.setPermissions(new ArrayList<>(permissionKeys));
 
         // 5. 创建一个“已认证”的身份对象
         UsernamePasswordAuthenticationToken authentication =

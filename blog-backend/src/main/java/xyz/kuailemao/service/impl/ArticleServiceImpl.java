@@ -18,9 +18,11 @@ import xyz.kuailemao.mapper.ArticleTagMapper;
 import xyz.kuailemao.mapper.CategoryMapper;
 import xyz.kuailemao.mapper.TagMapper;
 import xyz.kuailemao.service.ArticleService;
+import xyz.kuailemao.utils.RedisCache;
 import xyz.kuailemao.utils.SecurityUtils;
 
 import java.util.*;
+import java.util.concurrent.TimeUnit;
 
 /**
  * 文章服务实现（Day 3 + Day 11 实现）。
@@ -49,6 +51,8 @@ public class ArticleServiceImpl implements ArticleService {
     @Resource
     private SecurityUtils securityUtils;
 
+    @Resource
+    private RedisCache redisCache;
     @Override
     public ResponseResult<?> listArticle(Integer page, Integer pageSize, Long categoryId, String keyword) {
        if(page==null||page<1)
@@ -118,11 +122,19 @@ public class ArticleServiceImpl implements ArticleService {
 
     @Override
     public ResponseResult<ArticleDetailVO> getArticleDetail(Long id) {
-        // TODO: Day 11 实现 —— 先查缓存，未命中查 DB 并回写缓存
+
         // 编号必须是正数
         if (id == null || id <= 0) {
             return ResponseResult.failure("文章编号参数错误");
         }
+
+        // 每篇文章使用不同的缓存名称
+        String cacheKey = "blog:article:detail:" + id;
+        ArticleDetailVO articleDetailVO = redisCache.get(cacheKey, ArticleDetailVO.class);
+        if (articleDetailVO != null) {
+            return ResponseResult.success(articleDetailVO);
+        }
+
 
         Article article = articleMapper.selectById(id);
 
@@ -136,7 +148,7 @@ public class ArticleServiceImpl implements ArticleService {
             return ResponseResult.failure("文章不存在或已下架");
         }
 
-        ArticleDetailVO articleDetailVO = new ArticleDetailVO();
+        articleDetailVO = new ArticleDetailVO();
 
         articleDetailVO.setId(article.getId());
         articleDetailVO.setArticleTitle(article.getArticleTitle());
@@ -158,7 +170,13 @@ public class ArticleServiceImpl implements ArticleService {
                 articleDetailVO.setCategoryName(category.getCategoryName());
             }
         }
-
+       // 只把查询成功、允许公开查看的详情存入缓存
+        redisCache.set(
+                cacheKey,
+                articleDetailVO,
+                5,
+                TimeUnit.MINUTES
+        );
         return ResponseResult.success(articleDetailVO);
 
     }

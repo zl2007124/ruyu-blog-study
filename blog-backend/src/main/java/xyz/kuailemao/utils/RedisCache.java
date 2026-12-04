@@ -1,5 +1,6 @@
 package xyz.kuailemao.utils;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Component;
@@ -22,28 +23,40 @@ public class RedisCache {
     @Autowired
     private RedisTemplate<String, Object> redisTemplate;
 
+    private final ObjectMapper cacheObjectMapper = new ObjectMapper();
     /**
      * 写入缓存（带过期时间）
      */
-    public void set(String key, Object value, long timeout, TimeUnit unit) {
-        // TODO: Day 10 实现
-        throw new UnsupportedOperationException("TODO: Day 10 实现 set");
+    public void set(
+            String key,
+            Object value,
+            long timeout,
+            TimeUnit unit) {
+
+        redisTemplate.opsForValue().set(key, value, timeout, unit);
     }
 
     /**
      * 读取缓存
      */
-    public <T> T get(String key) {
-        // TODO: Day 10 实现
-        throw new UnsupportedOperationException("TODO: Day 10 实现 get");
+    public Object get(String key) {
+        return redisTemplate.opsForValue().get(key);
     }
+    public <T> T get(String key, Class<T> type) {
 
+        Object value = redisTemplate.opsForValue().get(key);
+
+        if (value == null) {
+            return null;
+        }
+
+        return cacheObjectMapper.convertValue(value, type);
+    }
     /**
      * 删除缓存
      */
     public void delete(String key) {
-        // TODO: Day 10 实现
-        throw new UnsupportedOperationException("TODO: Day 10 实现 delete");
+        redisTemplate.delete(key);
     }
 
     /**

@@ -11,6 +11,8 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import xyz.kuailemao.filter.JwtAuthorizeFilter;
+import xyz.kuailemao.mapper.PermissionMapper;
+import xyz.kuailemao.mapper.RoleMapper;
 import xyz.kuailemao.mapper.UserMapper;
 import xyz.kuailemao.utils.JwtUtils;
 
@@ -43,6 +45,11 @@ public class SecurityConfiguration {
 
     @Resource
     private UserMapper userMapper;
+    @Resource
+    private RoleMapper roleMapper;
+
+    @Resource
+    private PermissionMapper permissionMapper;
     /**
      * 过滤链配置
      */
@@ -57,7 +64,7 @@ public class SecurityConfiguration {
                 .requestMatchers(HttpMethod.DELETE, "/category/back/delete").permitAll()
                 .requestMatchers(HttpMethod.GET, "/article/list").permitAll()
                 .requestMatchers(HttpMethod.GET, "/article/{id}").permitAll()
-                .requestMatchers(HttpMethod.POST, "/article").authenticated()
+                .requestMatchers(HttpMethod.POST, "/article").hasAuthority("system:article:add")
                 .requestMatchers(HttpMethod.POST, "/auth/login").permitAll()
                 .anyRequest().denyAll());
 
@@ -77,7 +84,7 @@ public class SecurityConfiguration {
 
       // 创建 JWT 过滤器
         JwtAuthorizeFilter jwtFilter =
-                new JwtAuthorizeFilter(jwtUtils, userMapper);
+                new JwtAuthorizeFilter(jwtUtils, userMapper, roleMapper, permissionMapper);
 
         // 在后续身份和权限检查之前，先执行 JWT 身份认证
         http.addFilterBefore(

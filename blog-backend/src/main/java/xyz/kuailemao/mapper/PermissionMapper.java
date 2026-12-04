@@ -2,6 +2,8 @@ package xyz.kuailemao.mapper;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Param;
+import org.apache.ibatis.annotations.Select;
 import xyz.kuailemao.domain.entity.Permission;
 
 import java.util.List;
@@ -14,5 +16,13 @@ import java.util.List;
 @Mapper
 public interface PermissionMapper extends BaseMapper<Permission> {
 
-    // TODO: List<Permission> selectPermissionsByRoleId(Long roleId)
+    @Select("""
+        SELECT DISTINCT p.*
+        FROM sys_permission p
+        JOIN sys_role_permission rp ON p.id = rp.permission_id
+        WHERE rp.role_id = #{roleId}
+          AND p.is_deleted = 0
+        """)
+    List<Permission> selectPermissionsByRoleId(
+            @Param("roleId") Long roleId);
 }
