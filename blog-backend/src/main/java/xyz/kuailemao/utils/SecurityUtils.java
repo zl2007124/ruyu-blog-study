@@ -1,6 +1,9 @@
 package xyz.kuailemao.utils;
 
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
+import xyz.kuailemao.domain.LoginUser;
 
 /**
  * 安全上下文工具类（Day 7 实现）。
@@ -18,7 +21,31 @@ public class SecurityUtils {
      * @return 用户 id，未登录返回 null
      */
     public Long getCurrentUserId() {
-        // TODO: Day 7 实现 —— 从 SecurityContextHolder 取出 LoginUser，返回 id
-        throw new UnsupportedOperationException("TODO: Day 7 实现 getCurrentUserId");
+        // 1. 取出当前请求的认证信息
+        Authentication authentication =
+                SecurityContextHolder.getContext().getAuthentication();
+
+        // 2. 没有认证信息，或者没有通过认证
+        if (authentication == null || !authentication.isAuthenticated()) {
+            return null;
+        }
+
+        // 3. 取出身份对象
+        Object principal = authentication.getPrincipal();
+
+        // 未登录时也可能存在匿名身份，它不是 LoginUser
+        if (!(principal instanceof LoginUser)) {
+            return null;
+        }
+
+        // 4. 确认类型后，转换成我们放进去的 LoginUser
+        LoginUser loginUser = (LoginUser) principal;
+
+        if (loginUser.getUser() == null) {
+            return null;
+        }
+
+        // 5. 返回用户编号
+        return loginUser.getUser().getId();
     }
 }

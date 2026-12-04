@@ -18,6 +18,7 @@ import xyz.kuailemao.mapper.ArticleTagMapper;
 import xyz.kuailemao.mapper.CategoryMapper;
 import xyz.kuailemao.mapper.TagMapper;
 import xyz.kuailemao.service.ArticleService;
+import xyz.kuailemao.utils.SecurityUtils;
 
 import java.util.*;
 
@@ -44,6 +45,9 @@ public class ArticleServiceImpl implements ArticleService {
 
     @Resource
     private ArticleTagMapper articleTagMapper;
+
+    @Resource
+    private SecurityUtils securityUtils;
 
     @Override
     public ResponseResult<?> listArticle(Integer page, Integer pageSize, Long categoryId, String keyword) {
@@ -163,6 +167,11 @@ public class ArticleServiceImpl implements ArticleService {
     @Override
     public ResponseResult<Void> addArticle(ArticleAddDTO articleAddDTO) {
 
+        Long currentUserId = securityUtils.getCurrentUserId();
+
+        if (currentUserId == null) {
+            return ResponseResult.failure("请先登录");
+        }
         if(articleAddDTO == null)
             return ResponseResult.failure("参数错误");
         if(categoryMapper.selectById(articleAddDTO.getCategoryId()) == null)
@@ -183,8 +192,8 @@ public class ArticleServiceImpl implements ArticleService {
 
 
         Article article = new Article();
-        // 本地练习：这里使用数据库中确实存在的用户编号
-        article.setUserId(1L);
+
+        article.setUserId(currentUserId);
         // 新文章的初始值
         article.setIsTop(0);
         article.setVisitCount(0L);

@@ -4,9 +4,11 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 import xyz.kuailemao.domain.entity.User;
 
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 
@@ -30,8 +32,18 @@ public class LoginUser implements UserDetails {
      */
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
-        // TODO: Day 8 实现 —— 把 permissions 字符串列表转成 SimpleGrantedAuthority 集合
-        throw new UnsupportedOperationException("TODO: Day 8 实现 getAuthorities");
+
+        //准备列表存放权限对象
+        List<GrantedAuthority> authorities = new ArrayList<>();
+        if( permissions != null)
+        {
+            for(String permission : permissions)
+            {
+                SimpleGrantedAuthority authority = new SimpleGrantedAuthority(permission);
+                authorities.add(authority);
+            }
+        }
+        return authorities;
     }
 
     @Override
@@ -61,7 +73,23 @@ public class LoginUser implements UserDetails {
 
     @Override
     public boolean isEnabled() {
-        // TODO: 可根据 user.isDisable 判断账号是否禁用
+
+        if (user == null) {
+            return false;
+        }
+
+        Integer isDisable = user.getIsDisable();
+
+        if (isDisable == null || isDisable != 0) {
+            return false;
+        }
+
+        Integer isDeleted = user.getIsDeleted();
+
+        if(isDeleted == null || isDeleted != 0) {
+            return false;
+        }
+
         return true;
     }
 }

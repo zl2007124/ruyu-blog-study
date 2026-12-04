@@ -1,12 +1,18 @@
 package xyz.kuailemao.config;
 
+import jakarta.annotation.Resource;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import xyz.kuailemao.filter.JwtAuthorizeFilter;
+import xyz.kuailemao.mapper.UserMapper;
+import xyz.kuailemao.utils.JwtUtils;
 
 /**
  * Spring Security 配置（核心，Day 7 实现）。
@@ -32,14 +38,17 @@ public class SecurityConfiguration {
     public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
     }
+    @Resource
+    private JwtUtils jwtUtils;
 
+    @Resource
+    private UserMapper userMapper;
     /**
      * 过滤链配置
      */
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         // 当前学习阶段：允许匿名测试分类列表、按 ID 查询分类和接口文档。
-        // 这里不能直接抛 TODO 异常，否则 Spring 创建组件时整个应用都会启动失败。
         http.authorizeHttpRequests(rules -> rules
                 .requestMatchers(HttpMethod.GET, "/category/list", "/category/back/get/*", "/doc.html",
                         "/webjars/**", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
@@ -48,7 +57,7 @@ public class SecurityConfiguration {
                 .requestMatchers(HttpMethod.DELETE, "/category/back/delete").permitAll()
                 .requestMatchers(HttpMethod.GET, "/article/list").permitAll()
                 .requestMatchers(HttpMethod.GET, "/article/{id}").permitAll()
-                .requestMatchers(HttpMethod.POST, "/article").permitAll()
+                .requestMatchers(HttpMethod.POST, "/article").authenticated()
                 .requestMatchers(HttpMethod.POST, "/auth/login").permitAll()
                 .anyRequest().denyAll());
 
@@ -62,9 +71,19 @@ public class SecurityConfiguration {
                                 "/auth/login"
                         )
                 );
+      // 每次请求都根据 token 认证，不依赖 Session 保存登录身份
+        http.sessionManagement(session -> session
+                .sessionCreationPolicy(SessionCreationPolicy.STATELESS));
 
+      // 创建 JWT 过滤器
+        JwtAuthorizeFilter jwtFilter =
+                new JwtAuthorizeFilter(jwtUtils, userMapper);
 
-        // TODO: Day 7 实现完整的登录、JWT 和 RBAC，再逐步配置其他接口的权限。
+        // 在后续身份和权限检查之前，先执行 JWT 身份认证
+        http.addFilterBefore(
+                jwtFilter,
+                UsernamePasswordAuthenticationFilter.class
+        );
         return http.build();
     }
 }
