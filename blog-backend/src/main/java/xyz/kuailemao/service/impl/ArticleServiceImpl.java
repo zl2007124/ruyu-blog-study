@@ -6,6 +6,7 @@ import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import xyz.kuailemao.domain.DTO.ArticleAddDTO;
+import xyz.kuailemao.domain.DTO.ArticleUpdateDTO;
 import xyz.kuailemao.domain.entity.Article;
 import xyz.kuailemao.domain.entity.ArticleTag;
 import xyz.kuailemao.domain.entity.Category;
@@ -216,7 +217,6 @@ public class ArticleServiceImpl implements ArticleService {
         article.setIsTop(0);
         article.setVisitCount(0L);
         article.setIsDeleted(0);
-
         article.setArticleTitle(articleAddDTO.getArticleTitle());
         article.setArticleCover(articleAddDTO.getArticleCover());
         article.setArticleContent(articleAddDTO.getArticleContent());
@@ -255,9 +255,42 @@ public class ArticleServiceImpl implements ArticleService {
     }
 
     @Override
-    public ResponseResult<Void> updateArticle(Article article) {
-        // TODO: Day 11 实现 —— 更新后删除缓存
-        throw new UnsupportedOperationException("TODO: Day 11 实现 updateArticle");
+    public ResponseResult<Void> updateArticle(ArticleUpdateDTO articleUpdateDTO) {
+
+        if (articleUpdateDTO == null
+                || articleUpdateDTO.getId() == null
+                || articleUpdateDTO.getId() <= 0) {
+
+            return ResponseResult.failure("文章编号参数错误");
+        }
+
+        Long userId = securityUtils.getCurrentUserId();
+        if (userId == null) {
+            return ResponseResult.failure("请先登录");
+        }
+        Long articleId = articleUpdateDTO.getId();
+        if (articleId == null) {
+            return ResponseResult.failure("文章编号参数错误");
+        }
+        Article article = articleMapper.selectById(articleId);
+        if (article == null) {
+            return ResponseResult.failure("文章不存在");
+        }
+        if (!userId.equals(article.getUserId())) {
+            return ResponseResult.failure("无权限修改");
+        }
+        article.setArticleTitle(articleUpdateDTO.getArticleTitle());
+        article.setArticleContent(articleUpdateDTO.getArticleContent());
+        article.setStatus(articleUpdateDTO.getStatus());
+        article.setUpdateTime(new Date());
+        int result = articleMapper.updateById(article);
+        if(result<=0)
+            throw new BusinessException("修改文章失败");
+
+        //更新缓存
+        String cacheKey = "blog:article:detail:" + article.getId();
+        redisCache.delete(cacheKey);
+        return ResponseResult.success();
     }
 
     @Override

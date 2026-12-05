@@ -66,6 +66,8 @@ public class SecurityConfiguration {
                 .requestMatchers(HttpMethod.GET, "/article/{id}").permitAll()
                 .requestMatchers(HttpMethod.POST, "/article").hasAuthority("system:article:add")
                 .requestMatchers(HttpMethod.POST, "/auth/login").permitAll()
+                .requestMatchers(HttpMethod.PUT, "/article")
+                .hasAuthority("blog:article:update")
                 .anyRequest().denyAll());
 
 

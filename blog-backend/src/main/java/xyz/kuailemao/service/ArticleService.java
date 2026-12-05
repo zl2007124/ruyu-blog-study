@@ -1,6 +1,7 @@
 package xyz.kuailemao.service;
 
 import xyz.kuailemao.domain.DTO.ArticleAddDTO;
+import xyz.kuailemao.domain.DTO.ArticleUpdateDTO;
 import xyz.kuailemao.domain.entity.Article;
 import xyz.kuailemao.domain.response.ResponseResult;
 import xyz.kuailemao.domain.vo.ArticleDetailVO;
@@ -28,7 +29,7 @@ public interface ArticleService {
     /**
      * 修改文章（注意：修改后要删除/更新缓存）
      */
-    ResponseResult<Void> updateArticle(Article article);
+    ResponseResult<Void> updateArticle(ArticleUpdateDTO articleUpdateDTO);
 
     /**
      * 删除文章

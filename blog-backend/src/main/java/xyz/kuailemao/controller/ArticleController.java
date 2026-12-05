@@ -11,7 +11,9 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import xyz.kuailemao.annotation.AccessLimit;
 import xyz.kuailemao.domain.DTO.ArticleAddDTO;
+import xyz.kuailemao.domain.DTO.ArticleUpdateDTO;
 import xyz.kuailemao.domain.entity.Article;
 import xyz.kuailemao.domain.response.ResponseResult;
 import xyz.kuailemao.domain.vo.ArticleDetailVO;
@@ -29,6 +31,7 @@ public class ArticleController {
     /**
      * 分页查询文章列表
      */
+    @AccessLimit(seconds = 10, maxCount = 3,msg = "太快了喵！请稍后再尝试喵！")
     @GetMapping("/list")
     public ResponseResult<?> list(@RequestParam(defaultValue = "1") Integer page,
                                   @RequestParam(defaultValue = "10") Integer pageSize,
@@ -42,7 +45,6 @@ public class ArticleController {
      */
     @GetMapping("/{id}")
     public ResponseResult<ArticleDetailVO> detail(@PathVariable Long id) {
-        // TODO: Day 11 实现（走缓存）
         return articleService.getArticleDetail(id);
     }
 
@@ -51,7 +53,6 @@ public class ArticleController {
      */
     @PostMapping
     public ResponseResult<Void> add(@RequestBody @Valid ArticleAddDTO articleAddDTO) {
-        // TODO: Day 3 实现，Day 8 加权限校验（@PreAuthorize）
        return articleService.addArticle(articleAddDTO);
     }
 
@@ -59,9 +60,8 @@ public class ArticleController {
      * 修改文章
      */
     @PutMapping
-    public ResponseResult<Void> update(@RequestBody Article article) {
-        // TODO: 实现 update 接口
-        throw new UnsupportedOperationException("TODO: 实现 update 接口");
+    public ResponseResult<Void> update(@RequestBody @Valid ArticleUpdateDTO articleUpdateDTO) {
+        return articleService.updateArticle(articleUpdateDTO);
     }
 
     /**
