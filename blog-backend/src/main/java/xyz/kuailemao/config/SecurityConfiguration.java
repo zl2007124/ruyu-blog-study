@@ -70,6 +70,7 @@ public class SecurityConfiguration {
                 .hasAuthority("blog:article:update")
                 .requestMatchers(HttpMethod.DELETE, "/article/{id}")
                 .hasAuthority("blog:article:delete")
+                .requestMatchers(HttpMethod.POST, "/comment").authenticated()
                 .anyRequest().denyAll());
 
 
@@ -80,7 +81,8 @@ public class SecurityConfiguration {
                                 "/category/back/delete",
                                 "/article",
                                 "/article/*",
-                                "/auth/login"
+                                "/auth/login",
+                                "/comment"
                         )
                 );
       // 每次请求都根据 token 认证，不依赖 Session 保存登录身份

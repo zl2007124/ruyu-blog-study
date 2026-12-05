@@ -1,9 +1,16 @@
 package xyz.kuailemao.service.impl;
 
+import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
+import xyz.kuailemao.domain.DTO.CommentAddDTO;
+import xyz.kuailemao.domain.entity.Article;
 import xyz.kuailemao.domain.entity.Comment;
 import xyz.kuailemao.domain.response.ResponseResult;
+import xyz.kuailemao.mapper.ArticleMapper;
+import xyz.kuailemao.mapper.CommentMapper;
 import xyz.kuailemao.service.CommentService;
+import xyz.kuailemao.utils.SecurityUtils;
+import java.util.Date;
 
 /**
  * 评论服务实现（Day 12 实现）。
@@ -17,10 +24,45 @@ import xyz.kuailemao.service.CommentService;
 @Service
 public class CommentServiceImpl implements CommentService {
 
+    @Resource
+    private SecurityUtils securityUtils;
+    @Resource
+    private ArticleMapper articleMapper;
+    @Resource
+    private CommentMapper commentMapper;
     @Override
-    public ResponseResult<Void> addComment(Comment comment) {
-        // TODO: Day 12 实现 —— 入库 + 投递 MQ 消息
-        throw new UnsupportedOperationException("TODO: Day 12 实现 addComment");
+    public ResponseResult<Void> addComment(CommentAddDTO commentAddDTO) {
+       //检查用户是否登录
+        Long userId = securityUtils.getCurrentUserId();
+        if (userId == null) {
+            return ResponseResult.failure("用户未登录");
+        }
+        Long articleId = commentAddDTO.getArticleId();
+        if (articleId == null) {
+            return ResponseResult.failure("文章编号参数错误");
+        }
+        Article article = articleMapper.selectById(articleId);
+        if (article == null
+                || article.getStatus() == null
+                || article.getStatus() != 1) {
+            return ResponseResult.failure("文章不存在或不是公开状态");
+        }
+        Comment comment = Comment.builder()
+                .type(1)
+                .typeId(articleId)
+                .commentContent(commentAddDTO.getContent())
+                .commentUserId(userId)
+                .isCheck(1)
+                .isDeleted(0)
+                .updateTime(new Date())
+                .createTime(new Date())
+                .build();
+
+       int count =  commentMapper.insert(comment);
+       if (count == 0) {
+           return ResponseResult.failure("评论失败");
+       }
+        return ResponseResult.success();
     }
 
     @Override

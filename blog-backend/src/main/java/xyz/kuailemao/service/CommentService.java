@@ -1,5 +1,6 @@
 package xyz.kuailemao.service;
 
+import xyz.kuailemao.domain.DTO.CommentAddDTO;
 import xyz.kuailemao.domain.entity.Comment;
 import xyz.kuailemao.domain.response.ResponseResult;
 
@@ -12,7 +13,7 @@ public interface CommentService {
      * 发表评论。
      * 关键：评论成功后，通过 RabbitMQ 投递一条消息，异步给作者发邮件通知。
      */
-    ResponseResult<Void> addComment(Comment comment);
+    ResponseResult<Void> addComment(CommentAddDTO commentAddDTO);
 
     /**
      * 查询某文章的评论列表

@@ -14,15 +14,29 @@ import java.util.Date;
  */
 @Data
 @TableName("t_comment")
+@Builder
 public class Comment {
 
+    //评论id
     private Long id;
-    private Long articleId;
-    private Long userId;
+     //1.文章 2.留言板
+    private Integer type;
+    //type为1时保存文章编号
+    private Long typeId;
+
     private Long parentId;
-    private Long replyUserId;
+    private Long replyId;
+
     private String commentContent;
+
+    private Long commentUserId;
+    private Long replyUserId;
+
+    private Integer isCheck;
+
     private Date createTime;
+    private Date updateTime;
+
     @TableLogic(value = "0", delval= "1")
     private Integer isDeleted;
 }
