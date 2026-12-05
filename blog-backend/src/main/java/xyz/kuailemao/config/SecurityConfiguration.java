@@ -68,6 +68,8 @@ public class SecurityConfiguration {
                 .requestMatchers(HttpMethod.POST, "/auth/login").permitAll()
                 .requestMatchers(HttpMethod.PUT, "/article")
                 .hasAuthority("blog:article:update")
+                .requestMatchers(HttpMethod.DELETE, "/article/{id}")
+                .hasAuthority("blog:article:delete")
                 .anyRequest().denyAll());
 
 
@@ -77,6 +79,7 @@ public class SecurityConfiguration {
                                 "/category/back/update",
                                 "/category/back/delete",
                                 "/article",
+                                "/article/*",
                                 "/auth/login"
                         )
                 );

@@ -295,7 +295,27 @@ public class ArticleServiceImpl implements ArticleService {
 
     @Override
     public ResponseResult<Void> deleteArticle(Long id) {
-        // TODO: Day 3 实现
-        throw new UnsupportedOperationException("TODO: Day 3 实现 deleteArticle");
+        Long userId = securityUtils.getCurrentUserId();
+        if (userId == null) {
+            return ResponseResult.failure("请先登录");
+        }
+        if (id == null || id <= 0) {
+            return ResponseResult.failure("文章编号参数错误");
+        }
+        Article article = articleMapper.selectById(id);
+        if (article == null) {
+            return ResponseResult.failure("文章不存在");
+        }
+        if (!userId.equals(article.getUserId())) {
+            return ResponseResult.failure("无权限删除");
+        }
+        int result = articleMapper.deleteById(id);
+        if (result <= 0) {
+            throw new BusinessException("删除文章失败");
+        }
+        //更新缓存
+        String cacheKey = "blog:article:detail:" + article.getId();
+        redisCache.delete(cacheKey);
+        return ResponseResult.success();
     }
 }

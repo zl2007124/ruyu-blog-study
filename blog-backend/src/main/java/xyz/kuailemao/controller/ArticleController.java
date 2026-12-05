@@ -69,7 +69,6 @@ public class ArticleController {
      */
     @DeleteMapping("/{id}")
     public ResponseResult<Void> delete(@PathVariable Long id) {
-        // TODO: 实现 delete 接口
-        throw new UnsupportedOperationException("TODO: 实现 delete 接口");
+        return articleService.deleteArticle(id);
     }
 }
