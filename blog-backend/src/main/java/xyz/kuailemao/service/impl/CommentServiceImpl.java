@@ -1,7 +1,9 @@
 package xyz.kuailemao.service.impl;
 
 import jakarta.annotation.Resource;
+import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.stereotype.Service;
+import xyz.kuailemao.config.RabbitConfig;
 import xyz.kuailemao.domain.DTO.CommentAddDTO;
 import xyz.kuailemao.domain.entity.Article;
 import xyz.kuailemao.domain.entity.Comment;
@@ -30,6 +32,8 @@ public class CommentServiceImpl implements CommentService {
     private ArticleMapper articleMapper;
     @Resource
     private CommentMapper commentMapper;
+    @Resource
+    private RabbitTemplate rabbitTemplate;
     @Override
     public ResponseResult<Void> addComment(CommentAddDTO commentAddDTO) {
        //检查用户是否登录
@@ -62,6 +66,11 @@ public class CommentServiceImpl implements CommentService {
        if (count == 0) {
            return ResponseResult.failure("评论失败");
        }
+       Long commentId = comment.getId();
+       String message = String.valueOf(commentId);
+       rabbitTemplate.convertAndSend(RabbitConfig.COMMENT_QUEUE,
+               message);
+
         return ResponseResult.success();
     }
 
