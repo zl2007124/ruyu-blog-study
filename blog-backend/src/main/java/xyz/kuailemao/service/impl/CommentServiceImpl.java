@@ -66,11 +66,13 @@ public class CommentServiceImpl implements CommentService {
        if (count == 0) {
            return ResponseResult.failure("评论失败");
        }
-       Long commentId = comment.getId();
-       String message = String.valueOf(commentId);
-       rabbitTemplate.convertAndSend(RabbitConfig.COMMENT_QUEUE,
-               message);
+        Long commentId = comment.getId();
+        String message = String.valueOf(commentId);
 
+        rabbitTemplate.convertAndSend(
+                RabbitConfig.COMMENT_QUEUE,
+                message
+        );
         return ResponseResult.success();
     }
 

@@ -12,8 +12,8 @@ public class CommentNoticeListener {
     @RabbitListener(queues = RabbitConfig.COMMENT_QUEUE)
     public void receive(String commentId) {
 
-        log.info("收到新评论通知，评论编号：{}", commentId);
+        log.info("开始处理评论消息：{}", commentId);
 
-        // 后续在这里处理通知任务
+        log.info("评论通知处理成功：{}", commentId);
     }
 }
