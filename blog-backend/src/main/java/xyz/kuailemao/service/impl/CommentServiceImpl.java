@@ -1,5 +1,7 @@
 package xyz.kuailemao.service.impl;
 
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import jakarta.annotation.Resource;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.stereotype.Service;
@@ -7,12 +9,18 @@ import xyz.kuailemao.config.RabbitConfig;
 import xyz.kuailemao.domain.DTO.CommentAddDTO;
 import xyz.kuailemao.domain.entity.Article;
 import xyz.kuailemao.domain.entity.Comment;
+import xyz.kuailemao.domain.entity.User;
 import xyz.kuailemao.domain.response.ResponseResult;
+import xyz.kuailemao.domain.vo.CommentListVO;
 import xyz.kuailemao.mapper.ArticleMapper;
 import xyz.kuailemao.mapper.CommentMapper;
+import xyz.kuailemao.mapper.UserMapper;
 import xyz.kuailemao.service.CommentService;
 import xyz.kuailemao.utils.SecurityUtils;
+
+import java.util.ArrayList;
 import java.util.Date;
+import java.util.List;
 
 /**
  * 评论服务实现（Day 12 实现）。
@@ -34,6 +42,9 @@ public class CommentServiceImpl implements CommentService {
     private CommentMapper commentMapper;
     @Resource
     private RabbitTemplate rabbitTemplate;
+    @Resource
+    private UserMapper userMapper;
+
     @Override
     public ResponseResult<Void> addComment(CommentAddDTO commentAddDTO) {
        //检查用户是否登录
@@ -41,6 +52,7 @@ public class CommentServiceImpl implements CommentService {
         if (userId == null) {
             return ResponseResult.failure("用户未登录");
         }
+
         Long articleId = commentAddDTO.getArticleId();
         if (articleId == null) {
             return ResponseResult.failure("文章编号参数错误");
@@ -78,7 +90,65 @@ public class CommentServiceImpl implements CommentService {
 
     @Override
     public ResponseResult<?> listComment(Long articleId, Integer page, Integer pageSize) {
-        // TODO: Day 12 实现
-        throw new UnsupportedOperationException("TODO: Day 12 实现 listComment");
+      //分页查询
+        if (articleId == null || articleId <= 0) {
+            return ResponseResult.failure("文章编号参数错误");
+        }
+        if (page == null || page < 1) {
+            return ResponseResult.failure("页码参数错误");
+        }
+
+        if (pageSize == null || pageSize < 1 || pageSize > 100) {
+            return ResponseResult.failure("每页数量必须在1到100之间");
+        }
+        Article article = articleMapper.selectById(articleId);
+        if (article == null
+                || article.getStatus() == null
+                || article.getStatus() != 1) {
+            return ResponseResult.failure("文章不存在或不是公开状态");
+        }
+        Page<Comment> commentPage = new Page<>(page, pageSize);
+        QueryWrapper<Comment> condition = new QueryWrapper<>();
+        condition.eq("type", 1)
+                .eq("type_id", articleId)
+                .eq("is_deleted", 0)
+                .eq("is_check", 1)
+                .isNull("parent_id")
+                .orderByDesc("create_time")
+                .orderByDesc("id");
+
+        commentPage = commentMapper.selectPage(commentPage, condition);
+        Page<CommentListVO> resultPage = new Page<>(
+                commentPage.getCurrent(),
+                commentPage.getSize(),
+                commentPage.getTotal()
+        );
+        List<CommentListVO> voList = new ArrayList<>();
+        for(Comment comment : commentPage.getRecords())
+        {
+            CommentListVO vo = CommentListVO.builder()
+                    .id(comment.getId())
+                    .articleId(comment.getTypeId())
+                    .commentContent(comment.getCommentContent())
+                    .createTime(comment.getCreateTime())
+                    .build();
+            vo.setNickname("用户已注销");
+            vo.setAvatar("");
+            User user = userMapper.selectById(comment.getCommentUserId());
+            if (user != null &&Integer.valueOf(0).equals(user.getIsDeleted())) {
+
+                String nickname = user.getNickname();
+                if (nickname == null || nickname.isBlank()) {
+                    nickname = "用户";
+                }
+                vo.setNickname(nickname);
+                if(user.getAvatar() != null) {
+                    vo.setAvatar(user.getAvatar());
+                }
+            }
+            voList.add(vo);
+        }
+        resultPage.setRecords(voList);
+        return ResponseResult.success(resultPage);
     }
 }

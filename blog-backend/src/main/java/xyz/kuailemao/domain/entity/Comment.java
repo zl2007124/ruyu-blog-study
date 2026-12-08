@@ -13,8 +13,10 @@ import java.util.Date;
  * 评论实体（对应表 t_comment）
  */
 @Data
-@TableName("t_comment")
 @Builder
+@NoArgsConstructor
+@AllArgsConstructor
+@TableName("t_comment")
 public class Comment {
 
     //评论id

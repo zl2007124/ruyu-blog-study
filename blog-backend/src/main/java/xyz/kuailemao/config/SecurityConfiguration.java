@@ -71,6 +71,7 @@ public class SecurityConfiguration {
                 .requestMatchers(HttpMethod.DELETE, "/article/{id}")
                 .hasAuthority("blog:article:delete")
                 .requestMatchers(HttpMethod.POST, "/comment").authenticated()
+                .requestMatchers(HttpMethod.GET, "/comment/list").permitAll()
                 .anyRequest().denyAll());
 
 

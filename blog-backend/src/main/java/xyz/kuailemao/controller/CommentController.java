@@ -41,7 +41,6 @@ public class CommentController {
     public ResponseResult<?> list(@RequestParam Long articleId,
                                   @RequestParam(defaultValue = "1") Integer page,
                                   @RequestParam(defaultValue = "10") Integer pageSize) {
-        // TODO: Day 12 实现
-        throw new UnsupportedOperationException("TODO: Day 12 实现 list 接口");
+        return commentService.listComment(articleId, page, pageSize);
     }
 }
