@@ -30,6 +30,27 @@ public class RedisCache {
     private StringRedisTemplate stringRedisTemplate;
 
     private final ObjectMapper cacheObjectMapper = new ObjectMapper();
+
+    public Long incrementWithInitialValue(String key, long initialValue) {
+
+        String scriptText = """
+            if redis.call('EXISTS', KEYS[1]) == 0 then
+                redis.call('SET', KEYS[1], ARGV[1])
+            end
+
+            return redis.call('INCR', KEYS[1])
+            """;
+
+        DefaultRedisScript<Long> script =
+                new DefaultRedisScript<>(scriptText, Long.class);
+
+        return stringRedisTemplate.execute(
+                script,
+                Collections.singletonList(key),
+                String.valueOf(initialValue)
+        );
+    }
+
     /**
      * 写入缓存（带过期时间）
      */

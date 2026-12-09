@@ -91,7 +91,20 @@ public class ArticleServiceImpl implements ArticleService {
             String coverUrl = getCoverUrl(cover);
             articleVO.setArticleCover(coverUrl);
             articleVO.setCategoryId(article.getCategoryId());
-            articleVO.setVisitCount(article.getVisitCount());
+            // 1. 读取这篇文章在 Redis 中的最新浏览量
+            String visitKey = "blog:article:visit:" + article.getId();
+            Long visitCount = redisCache.get(visitKey, Long.class);
+
+            // 2. Redis 没有计数，就使用数据库中的数量
+            if (visitCount == null) {
+                visitCount = article.getVisitCount();
+            }
+            // 3. 数据库中也没有数量，按0处理
+            if (visitCount == null) {
+                visitCount = 0L;
+            }
+            // 4. 放入返回对象
+            articleVO.setVisitCount(visitCount);
             articleVO.setCreateTime(article.getCreateTime());
             // 先设置默认分类名称
             articleVO.setCategoryName("未分类");
@@ -130,6 +143,9 @@ public class ArticleServiceImpl implements ArticleService {
         String cacheKey = "blog:article:detail:" + id;
         ArticleDetailVO articleDetailVO = redisCache.get(cacheKey, ArticleDetailVO.class);
         if (articleDetailVO != null) {
+            // 阅读计数加1，并把最新数量装进返回对象
+            Long visitCount = increaseArticleVisit(id);
+            articleDetailVO.setVisitCount(visitCount);
             // 缓存中保存的是文件名
             String cover = articleDetailVO.getArticleCover();
             // 返回前生成临时访问地址
@@ -175,6 +191,9 @@ public class ArticleServiceImpl implements ArticleService {
                 articleDetailVO.setCategoryName(category.getCategoryName());
             }
         }
+        // 阅读计数加1，并把最新数量装进返回对象
+        Long visitCount = increaseArticleVisit(id);
+        articleDetailVO.setVisitCount(visitCount);
        // 只把查询成功、允许公开查看的详情存入缓存
         redisCache.set(
                 cacheKey,
@@ -356,5 +375,29 @@ public class ArticleServiceImpl implements ArticleService {
 
         // 保存的是 MinIO 文件名，生成临时访问地址
         return fileService.createPreviewUrl(cover);
+    }
+
+    private Long increaseArticleVisit(Long articleId){
+
+        String key = "blog:article:visit:" + articleId;
+        Long currentCount = redisCache.get(key, Long.class);
+        long initialValue = 0L;
+
+        //redis没有计数时才去数据库取
+        if (currentCount == null) {
+            Article article = articleMapper.selectById(articleId);
+            if(article == null|| !Integer.valueOf(1).equals(article.getStatus())){
+                throw new BusinessException("文章不存在或已下架");
+            }
+            if (article.getVisitCount() != null) {
+                initialValue = article.getVisitCount();
+            }
+        }
+        // 已有计数时，不会被 initialValue 覆盖
+        Long newCount = redisCache.incrementWithInitialValue(key, initialValue);
+        if (newCount == null) {
+            throw new BusinessException("文章浏览量更新失败");
+        }
+        return newCount;
     }
 }
