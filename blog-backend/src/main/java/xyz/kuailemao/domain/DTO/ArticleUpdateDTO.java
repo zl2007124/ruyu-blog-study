@@ -19,4 +19,7 @@ public class ArticleUpdateDTO {
     @Min(value = 1, message = "状态不合法")
     @Max(value = 3, message = "状态不合法")
     private Integer status;
+
+    // 不传表示保留原封面，空字符串表示清除
+    private String articleCover;
 }

@@ -19,21 +19,13 @@ import xyz.kuailemao.mapper.ArticleTagMapper;
 import xyz.kuailemao.mapper.CategoryMapper;
 import xyz.kuailemao.mapper.TagMapper;
 import xyz.kuailemao.service.ArticleService;
+import xyz.kuailemao.service.FileService;
 import xyz.kuailemao.utils.RedisCache;
 import xyz.kuailemao.utils.SecurityUtils;
 
 import java.util.*;
 import java.util.concurrent.TimeUnit;
 
-/**
- * 文章服务实现（Day 3 + Day 11 实现）。
- *
- * 缓存思路（Day 11）：
- * - 列表：分页查 DB
- * - 详情：先查 Redis，命中直接返回；未命中查 DB 再写回 Redis
- * - 修改/删除：先更新 DB，再删除对应缓存 key（保证一致性）
- * - 防穿透：查不到的空数据也缓存 null/标记（或短过期时间）
- */
 @Service
 public class ArticleServiceImpl implements ArticleService {
 
@@ -54,6 +46,9 @@ public class ArticleServiceImpl implements ArticleService {
 
     @Resource
     private RedisCache redisCache;
+
+    @Resource
+    private FileService fileService;
     @Override
     public ResponseResult<?> listArticle(Integer page, Integer pageSize, Long categoryId, String keyword) {
        if(page==null||page<1)
@@ -92,7 +87,9 @@ public class ArticleServiceImpl implements ArticleService {
             ArticleListVO articleVO = new  ArticleListVO();
             articleVO.setId(article.getId());
             articleVO.setArticleTitle(article.getArticleTitle());
-            articleVO.setArticleCover(article.getArticleCover());
+            String cover = article.getArticleCover();
+            String coverUrl = getCoverUrl(cover);
+            articleVO.setArticleCover(coverUrl);
             articleVO.setCategoryId(article.getCategoryId());
             articleVO.setVisitCount(article.getVisitCount());
             articleVO.setCreateTime(article.getCreateTime());
@@ -133,6 +130,13 @@ public class ArticleServiceImpl implements ArticleService {
         String cacheKey = "blog:article:detail:" + id;
         ArticleDetailVO articleDetailVO = redisCache.get(cacheKey, ArticleDetailVO.class);
         if (articleDetailVO != null) {
+            // 缓存中保存的是文件名
+            String cover = articleDetailVO.getArticleCover();
+            // 返回前生成临时访问地址
+            String coverUrl = getCoverUrl(cover);
+
+            articleDetailVO.setArticleCover(coverUrl);
+
             return ResponseResult.success(articleDetailVO);
         }
 
@@ -178,8 +182,12 @@ public class ArticleServiceImpl implements ArticleService {
                 5,
                 TimeUnit.MINUTES
         );
-        return ResponseResult.success(articleDetailVO);
+            String cover = articleDetailVO.getArticleCover();
+            String coverUrl = getCoverUrl(cover);
 
+            articleDetailVO.setArticleCover(coverUrl);
+
+            return ResponseResult.success(articleDetailVO);
     }
 
     @Transactional(rollbackFor = Exception.class)
@@ -208,7 +216,16 @@ public class ArticleServiceImpl implements ArticleService {
                     return ResponseResult.failure("标签重复");
             }
         }
+         // 读取请求中的封面文件名
+        String cover = articleAddDTO.getArticleCover();
 
+         // 没填封面，统一保存为空字符串
+        if (cover == null || cover.isBlank()) {
+            cover = "";
+        }
+
+        // 检查封面是否属于当前用户，以及文件是否存在
+        fileService.validateImageOwner(cover);
 
         Article article = new Article();
 
@@ -218,7 +235,7 @@ public class ArticleServiceImpl implements ArticleService {
         article.setVisitCount(0L);
         article.setIsDeleted(0);
         article.setArticleTitle(articleAddDTO.getArticleTitle());
-        article.setArticleCover(articleAddDTO.getArticleCover());
+        article.setArticleCover(cover);
         article.setArticleContent(articleAddDTO.getArticleContent());
         article.setCategoryId(articleAddDTO.getCategoryId());
         article.setArticleType(articleAddDTO.getArticleType());
@@ -226,11 +243,6 @@ public class ArticleServiceImpl implements ArticleService {
         article.setCreateTime(new Date());
         article.setUpdateTime(new Date());
 
-        String cover = articleAddDTO.getArticleCover();
-        if (cover == null) {
-            cover = "";
-        }
-        article.setArticleCover(cover);
 
         int result = articleMapper.insert(article);
         if(result<=0)
@@ -279,6 +291,17 @@ public class ArticleServiceImpl implements ArticleService {
         if (!userId.equals(article.getUserId())) {
             return ResponseResult.failure("无权限修改");
         }
+        String cover = articleUpdateDTO.getArticleCover();
+         // 传了这个字段，才处理封面
+        if (cover != null) {
+            if (cover.isBlank()) {
+                cover = "";
+            }
+            // 新封面必须属于当前用户，而且文件存在
+            // 空字符串表示清除，校验方法会直接放行
+            fileService.validateImageOwner(cover);
+            article.setArticleCover(cover);
+        }
         article.setArticleTitle(articleUpdateDTO.getArticleTitle());
         article.setArticleContent(articleUpdateDTO.getArticleContent());
         article.setStatus(articleUpdateDTO.getStatus());
@@ -317,5 +340,21 @@ public class ArticleServiceImpl implements ArticleService {
         String cacheKey = "blog:article:detail:" + article.getId();
         redisCache.delete(cacheKey);
         return ResponseResult.success();
+    }
+    private String getCoverUrl(String cover) {
+
+        // 没有封面
+        if (cover == null || cover.isBlank()) {
+            return "";
+        }
+
+        // 兼容数据库里原来保存的完整图片地址
+        if (cover.startsWith("http://")
+                || cover.startsWith("https://")) {
+            return cover;
+        }
+
+        // 保存的是 MinIO 文件名，生成临时访问地址
+        return fileService.createPreviewUrl(cover);
     }
 }

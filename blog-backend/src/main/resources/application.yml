@@ -4,6 +4,10 @@ server:
 spring:
   profiles:
     active: dev
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 6MB
   # 下面这些配置按环境拆分到 application-dev.yml 里填写
   jackson:
     date-format: yyyy-MM-dd HH:mm:ss

@@ -4,6 +4,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import xyz.kuailemao.domain.response.ResponseResult;
 import xyz.kuailemao.enums.RespEnum;
 import xyz.kuailemao.exceptions.BusinessException;
@@ -15,6 +16,11 @@ import xyz.kuailemao.exceptions.BusinessException;
 @Slf4j
 @RestControllerAdvice
 public class GlobalExceptionControllerHandler {
+
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ResponseResult<Void> handleUploadSizeException(MaxUploadSizeExceededException e) {
+        return ResponseResult.failure(RespEnum.PARAM_ERROR.getCode(), "图片不能超过5MB，请同时控制请求总大小在6MB以内");
+    }
 
     /**
      * 业务异常
