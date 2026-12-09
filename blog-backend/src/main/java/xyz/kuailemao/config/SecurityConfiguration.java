@@ -55,13 +55,22 @@ public class SecurityConfiguration {
      */
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
-        // 当前学习阶段：允许匿名测试分类列表、按 ID 查询分类和接口文档。
+        // 前台查询公开，后台读写要求对应权限，不能再匿名修改分类。
         http.authorizeHttpRequests(rules -> rules
-                .requestMatchers(HttpMethod.GET, "/category/list", "/category/back/get/*", "/doc.html",
+                .requestMatchers(HttpMethod.GET, "/category/list", "/tag/list", "/doc.html",
                         "/webjars/**", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
-                .requestMatchers(HttpMethod.PUT, "/category/back/add").permitAll()
-                .requestMatchers(HttpMethod.POST, "/category/back/update").permitAll()
-                .requestMatchers(HttpMethod.DELETE, "/category/back/delete").permitAll()
+                .requestMatchers(HttpMethod.GET, "/category/back/get/*").hasAuthority("blog:category:search")
+                .requestMatchers(HttpMethod.PUT, "/category/back/add").hasAuthority("blog:category:add")
+                .requestMatchers(HttpMethod.POST, "/category/back/update").hasAuthority("blog:category:update")
+                .requestMatchers(HttpMethod.DELETE, "/category/back/delete").hasAuthority("blog:category:delete")
+                .requestMatchers(HttpMethod.GET, "/tag/back/list").hasAuthority("blog:tag:list")
+                .requestMatchers(HttpMethod.GET, "/tag/back/get/*").hasAuthority("blog:tag:search")
+                .requestMatchers(HttpMethod.POST, "/tag/back/search").hasAuthority("blog:tag:search")
+                .requestMatchers(HttpMethod.PUT, "/tag", "/tag/back/add").hasAuthority("blog:tag:add")
+                .requestMatchers(HttpMethod.POST, "/tag/back/update").hasAuthority("blog:tag:update")
+                .requestMatchers(HttpMethod.DELETE, "/tag/back/delete").hasAuthority("blog:tag:delete")
+                .requestMatchers(HttpMethod.GET, "/article/hot", "/article/recommend", "/article/random",
+                        "/article/archive", "/article/related/*/*").permitAll()
                 .requestMatchers(HttpMethod.GET, "/article/list").permitAll()
                 .requestMatchers(HttpMethod.GET, "/article/{id}").permitAll()
                 .requestMatchers(HttpMethod.POST, "/article").hasAuthority("system:article:add")
@@ -81,6 +90,8 @@ public class SecurityConfiguration {
                                 "/category/back/add",
                                 "/category/back/update",
                                 "/category/back/delete",
+                                "/tag",
+                                "/tag/back/**",
                                 "/article",
                                 "/article/*",
                                 "/auth/login",

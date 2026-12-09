@@ -7,7 +7,6 @@ import org.quartz.JobExecutionContext;
 import org.quartz.JobExecutionException;
 import org.springframework.scheduling.quartz.QuartzJobBean;
 import xyz.kuailemao.service.ArticleVisitService;
-import xyz.kuailemao.service.BlogStatisticsService;
 
 @Slf4j
 @DisallowConcurrentExecution

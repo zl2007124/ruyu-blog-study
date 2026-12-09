@@ -164,15 +164,16 @@ public class ArticleServiceImpl implements ArticleService {
         String cacheKey = "blog:article:detail:" + id;
         ArticleDetailVO articleDetailVO = redisCache.get(cacheKey, ArticleDetailVO.class);
         if (articleDetailVO != null) {
-            // 阅读计数加1，并把最新数量装进返回对象
-            Long visitCount = increaseArticleVisit(id);
-            articleDetailVO.setVisitCount(visitCount);
             // 缓存中保存的是文件名
             String cover = articleDetailVO.getArticleCover();
             // 返回前生成临时访问地址
             String coverUrl = getCoverUrl(cover);
 
             articleDetailVO.setArticleCover(coverUrl);
+
+            // 封面处理成功后再计数，避免签名失败也增加浏览量。
+            Long visitCount = increaseArticleVisit(id);
+            articleDetailVO.setVisitCount(visitCount);
 
             return ResponseResult.success(articleDetailVO);
         }
@@ -212,9 +213,6 @@ public class ArticleServiceImpl implements ArticleService {
                 articleDetailVO.setCategoryName(category.getCategoryName());
             }
         }
-        // 阅读计数加1，并把最新数量装进返回对象
-        Long visitCount = increaseArticleVisit(id);
-        articleDetailVO.setVisitCount(visitCount);
        // 只把查询成功、允许公开查看的详情存入缓存
         redisCache.set(
                 cacheKey,
@@ -226,6 +224,9 @@ public class ArticleServiceImpl implements ArticleService {
             String coverUrl = getCoverUrl(cover);
 
             articleDetailVO.setArticleCover(coverUrl);
+
+            Long visitCount = increaseArticleVisit(id);
+            articleDetailVO.setVisitCount(visitCount);
 
             return ResponseResult.success(articleDetailVO);
     }

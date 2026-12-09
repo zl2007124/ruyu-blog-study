@@ -19,7 +19,7 @@ public interface ArticleMapper extends BaseMapper<Article> {
 
     // TODO: 需要多表查询（如联表查分类名、标签）时在这里加自定义方法
 
-    @Select("SELECT * FROM t_article WHERE status = #{status} and is_deleted = 0 ORDER BY RAND() LIMIT #{limit}")
+    @Select("SELECT id, article_title, article_cover, category_id, visit_count, create_time FROM t_article WHERE status = #{status} and is_deleted = 0 ORDER BY RAND() LIMIT #{limit}")
     List<Article> selectRandomArticles(@Param("status") Integer status, @Param("limit") Integer limit);
 
     @Update("""
