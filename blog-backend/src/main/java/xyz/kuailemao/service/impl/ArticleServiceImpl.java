@@ -81,6 +81,27 @@ public class ArticleServiceImpl implements ArticleService {
         condition.orderByDesc("id");
         //执行分页查询
         articleMapper.selectPage(articlePage, condition);
+        //提前查询文章分类
+        Map<Long, String> categoryNames = new HashMap<>();
+
+        for (Article article : articlePage.getRecords()) {
+
+            Long categoryId1 = article.getCategoryId();
+
+            if (categoryId1 != null
+                    && !categoryNames.containsKey(categoryId1)) {
+
+                Category category = categoryMapper.selectById(categoryId1);
+
+                String categoryName = "未分类";
+
+                if (category != null) {
+                    categoryName = category.getCategoryName();
+                }
+
+                categoryNames.put(categoryId1, categoryName);
+            }
+        }
         // 准备一个列表，存放转换后的文章
         List<ArticleListVO> voList = new ArrayList<>();
         for (Article article : articlePage.getRecords())
@@ -111,11 +132,10 @@ public class ArticleServiceImpl implements ArticleService {
             articleVO.setCategoryName("未分类");
             // 有分类编号时，再去查询分类
             if (article.getCategoryId() != null) {
-                Category category =
-                        categoryMapper.selectById(article.getCategoryId());
+                String categoryName = categoryNames.get(article.getCategoryId());
                 // 查到分类，才取出分类名称
-                if (category != null) {
-                    articleVO.setCategoryName(category.getCategoryName());
+                if (categoryName != null) {
+                    articleVO.setCategoryName(categoryName);
                 }
             }
             // 将这一篇文章的返回对象加入列表
