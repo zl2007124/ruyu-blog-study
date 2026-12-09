@@ -1,6 +1,7 @@
 package xyz.kuailemao.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
@@ -325,7 +326,20 @@ public class ArticleServiceImpl implements ArticleService {
         article.setArticleContent(articleUpdateDTO.getArticleContent());
         article.setStatus(articleUpdateDTO.getStatus());
         article.setUpdateTime(new Date());
-        int result = articleMapper.updateById(article);
+        //排除文章浏览量
+        UpdateWrapper<Article> update = new UpdateWrapper<>();
+        update.eq("id", articleId);
+        update.eq("user_id", userId);
+        update.set("article_title", article.getArticleTitle());
+        update.set("article_content", article.getArticleContent());
+        update.set("status", article.getStatus());
+        update.set("update_time", article.getUpdateTime());
+
+        if (cover != null) {
+            update.set("article_cover", cover);
+        }
+
+        int result = articleMapper.update(null, update);
         if(result<=0)
             throw new BusinessException("修改文章失败");
 

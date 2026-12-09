@@ -6,6 +6,7 @@ import org.quartz.DisallowConcurrentExecution;
 import org.quartz.JobExecutionContext;
 import org.quartz.JobExecutionException;
 import org.springframework.scheduling.quartz.QuartzJobBean;
+import xyz.kuailemao.service.ArticleVisitService;
 import xyz.kuailemao.service.BlogStatisticsService;
 
 @Slf4j
@@ -13,17 +14,17 @@ import xyz.kuailemao.service.BlogStatisticsService;
 public class StudyLogJob extends QuartzJobBean {
 
     @Resource
-    private BlogStatisticsService blogStatisticsService;
+    private ArticleVisitService articleVisitService;
 
     @Override
     protected void executeInternal(JobExecutionContext context) throws JobExecutionException {
         long startTime = System.nanoTime();
-        log.info("学习定时任务：本次任务开始");
+        log.info("文章浏览量同步任务：本次任务开始");
 
         try {
-            blogStatisticsService.printStatistics();
+            articleVisitService.syncVisitCount();
         } catch (Exception e) {
-            log.error("学习定时任务：任务执行失败", e);
+            log.error("文章浏览量同步任务：任务执行失败", e);
             // 告诉 Quartz：本次执行失败
             throw new JobExecutionException(e);
         }
@@ -31,7 +32,7 @@ public class StudyLogJob extends QuartzJobBean {
             long elapsedNanos = System.nanoTime() - startTime;
             long elapsedMillis = elapsedNanos / 1_000_000;
 
-            log.info("博客统计任务结束，耗时={}毫秒", elapsedMillis);
+            log.info("文章浏览量同步任务结束，耗时={}毫秒", elapsedMillis);
         }
     }
 }
