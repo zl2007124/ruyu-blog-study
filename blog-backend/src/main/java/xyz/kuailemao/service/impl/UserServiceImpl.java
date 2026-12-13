@@ -1,6 +1,7 @@
 package xyz.kuailemao.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
 import jakarta.annotation.Resource;
 import org.springframework.beans.BeanUtils;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -14,6 +15,8 @@ import xyz.kuailemao.mapper.UserMapper;
 import xyz.kuailemao.service.UserService;
 import xyz.kuailemao.utils.JwtUtils;
 import xyz.kuailemao.utils.SecurityUtils;
+
+import java.util.Date;
 
 /**
  * 用户服务实现（Day 6~8 实现，核心）。
@@ -35,6 +38,7 @@ public class UserServiceImpl implements UserService {
     private JwtUtils jwtUtils;
     @Resource
     private SecurityUtils securityUtils;
+
 
     @Override
     public ResponseResult<String> login(String username, String password) {
@@ -96,8 +100,20 @@ public class UserServiceImpl implements UserService {
         if (user == null) {
             return ResponseResult.failure("用户不存在");
         }
-        BeanUtils.copyProperties(userUpdateDTO, user);
-        userMapper.updateById(user);
+        UpdateWrapper<User> updateWrapper = new UpdateWrapper<>();
+        updateWrapper.eq("id", id);
+        updateWrapper.eq("is_deleted",0);
+        updateWrapper.eq("is_disable",0);
+
+        updateWrapper.set("nickname", userUpdateDTO.getNickname());
+        updateWrapper.set("intro", userUpdateDTO.getIntro());
+        updateWrapper.set("gender", userUpdateDTO.getGender());
+        updateWrapper.set("update_time", new Date());
+
+        int row = userMapper.update(null, updateWrapper);
+        if (row == 0) {
+            return ResponseResult.failure("更新失败");
+        }
 
         return ResponseResult.success();
     }
