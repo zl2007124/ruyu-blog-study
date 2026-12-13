@@ -1,6 +1,7 @@
 package xyz.kuailemao.controller;
 
 import jakarta.annotation.Resource;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;
 import xyz.kuailemao.domain.DTO.UserUpdateDTO;
 import xyz.kuailemao.domain.response.ResponseResult;
@@ -20,7 +21,7 @@ public class UserController {
     }
 
     @PostMapping("/auth/update")
-    public ResponseResult<Void> updateUser( @RequestBody UserUpdateDTO userUpdateDTO) {
+    public ResponseResult<Void> updateUser( @RequestBody @Valid UserUpdateDTO userUpdateDTO) {
         return userService.updateUser(userUpdateDTO);
     }
 }
