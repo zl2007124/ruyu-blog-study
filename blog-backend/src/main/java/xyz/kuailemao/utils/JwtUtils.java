@@ -3,6 +3,8 @@ package xyz.kuailemao.utils;
 import org.springframework.stereotype.Component;
 import org.springframework.beans.factory.annotation.Value;
 import com.auth0.jwt.JWT;
+import com.auth0.jwt.JWTCreator;
+import com.auth0.jwt.exceptions.JWTVerificationException;
 import com.auth0.jwt.algorithms.Algorithm;
 import com.auth0.jwt.interfaces.DecodedJWT;
 
@@ -37,20 +39,28 @@ public class JwtUtils {
      */
     public String createToken(Long userId, String username) {
 
+        if (expireDays < 0) {
+            throw new IllegalArgumentException("jwt.expire不能小于0");
+        }
+
         // 1. 准备签名算法和密钥
         Algorithm algorithm = Algorithm.HMAC256(key);
 
-        // 2. 计算过期时间
+        // 2. expire=0仅用于临时本地测试：不设置过期时间；正常配置为7天。
         Instant now = Instant.now();
-        Instant expiresAt = now.plus(expireDays, ChronoUnit.DAYS);
 
         // 3. 放入用户信息，并签名生成 token
-        String token = JWT.create()
+        JWTCreator.Builder builder = JWT.create()
                 .withClaim("userId", userId)
                 .withClaim("username", username)
-                .withIssuedAt(Date.from(now))
-                .withExpiresAt(Date.from(expiresAt))
-                .sign(algorithm);
+                .withIssuedAt(Date.from(now));
+
+        if (expireDays > 0) {
+            Instant expiresAt = now.plus(expireDays, ChronoUnit.DAYS);
+            builder.withExpiresAt(Date.from(expiresAt));
+        }
+
+        String token = builder.sign(algorithm);
 
         return token;
     }
@@ -68,6 +78,11 @@ public class JwtUtils {
         DecodedJWT decodedJWT = JWT.require(algorithm)
                 .build()
                 .verify(token);
+
+        // 恢复正数有效期后，同时拒绝之前签发的无过期时间测试凭证。
+        if (expireDays > 0 && decodedJWT.getExpiresAt() == null) {
+            throw new JWTVerificationException("测试凭证已失效，请重新登录");
+        }
 
         Long userId = decodedJWT.getClaim("userId").asLong();
 

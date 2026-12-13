@@ -1,6 +1,9 @@
 package xyz.kuailemao.service;
 
+import xyz.kuailemao.domain.DTO.UserUpdateDTO;
+import xyz.kuailemao.domain.entity.User;
 import xyz.kuailemao.domain.response.ResponseResult;
+import xyz.kuailemao.domain.vo.UserAccountVO;
 
 /**
  * 用户服务接口（Day 6~8 实现）。
@@ -17,8 +20,7 @@ public interface UserService {
      */
     ResponseResult<Void> register(String username, String password, String email);
 
-    /**
-     * 根据用户 id 查询用户信息
-     */
-    // TODO: User getUserById(Long id)
+    ResponseResult<UserAccountVO> getUserById();
+
+    ResponseResult<Void> updateUser(UserUpdateDTO userUpdateDTO);
 }

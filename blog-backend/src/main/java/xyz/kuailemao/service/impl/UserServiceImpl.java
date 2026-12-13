@@ -2,13 +2,18 @@ package xyz.kuailemao.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import jakarta.annotation.Resource;
+import org.springframework.beans.BeanUtils;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.web.bind.annotation.RequestBody;
+import xyz.kuailemao.domain.DTO.UserUpdateDTO;
 import xyz.kuailemao.domain.entity.User;
 import xyz.kuailemao.domain.response.ResponseResult;
+import xyz.kuailemao.domain.vo.UserAccountVO;
 import xyz.kuailemao.mapper.UserMapper;
 import xyz.kuailemao.service.UserService;
 import xyz.kuailemao.utils.JwtUtils;
+import xyz.kuailemao.utils.SecurityUtils;
 
 /**
  * 用户服务实现（Day 6~8 实现，核心）。
@@ -28,6 +33,9 @@ public class UserServiceImpl implements UserService {
     private PasswordEncoder passwordEncoder;
     @Resource
     private JwtUtils jwtUtils;
+    @Resource
+    private SecurityUtils securityUtils;
+
     @Override
     public ResponseResult<String> login(String username, String password) {
         QueryWrapper<User> condition = new QueryWrapper<>();
@@ -58,5 +66,39 @@ public class UserServiceImpl implements UserService {
     public ResponseResult<Void> register(String username, String password, String email) {
         // TODO: Day 6 实现注册（注意密码要 BCrypt 加密后存库，检查用户名/邮箱是否重复）
         throw new UnsupportedOperationException("TODO: Day 6 实现 register");
+    }
+
+    @Override
+    public ResponseResult<UserAccountVO> getUserById() {
+        Long id =  securityUtils.getCurrentUserId();
+        if (id == null) {
+            return ResponseResult.failure("请先登录");
+        }
+        User user = userMapper.selectById(id);
+        if (user == null
+                || !Integer.valueOf(0).equals(user.getIsDeleted())
+                || !Integer.valueOf(0).equals(user.getIsDisable())) {
+
+            return ResponseResult.failure("用户不存在或不可用");
+        }
+        UserAccountVO vo = new UserAccountVO();
+        BeanUtils.copyProperties(user, vo);
+        return ResponseResult.success(vo);
+    }
+
+    @Override
+    public ResponseResult<Void> updateUser(UserUpdateDTO userUpdateDTO) {
+        Long id =  securityUtils.getCurrentUserId();
+        if (id == null) {
+            return ResponseResult.failure("请先登录");
+        }
+        User user = userMapper.selectById(id);
+        if (user == null) {
+            return ResponseResult.failure("用户不存在");
+        }
+        BeanUtils.copyProperties(userUpdateDTO, user);
+        userMapper.updateById(user);
+
+        return ResponseResult.success();
     }
 }

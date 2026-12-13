@@ -82,6 +82,8 @@ public class SecurityConfiguration {
                 .requestMatchers(HttpMethod.POST, "/comment").authenticated()
                 .requestMatchers(HttpMethod.GET, "/comment/list").permitAll()
                 .requestMatchers(HttpMethod.POST, "/file/upload").authenticated()
+                .requestMatchers(HttpMethod.GET, "/user/auth/info").authenticated()
+                .requestMatchers(HttpMethod.POST, "/user/auth/update").authenticated()
                 .anyRequest().denyAll());
 
 
@@ -96,7 +98,8 @@ public class SecurityConfiguration {
                                 "/article/*",
                                 "/auth/login",
                                 "/comment",
-                                "/file/upload"
+                                "/file/upload",
+                                "/user/auth/update"
                         )
                 );
       // 每次请求都根据 token 认证，不依赖 Session 保存登录身份

@@ -4,6 +4,8 @@ import com.auth0.jwt.JWT;
 import com.auth0.jwt.algorithms.Algorithm;
 import com.auth0.jwt.exceptions.SignatureVerificationException;
 import com.auth0.jwt.exceptions.TokenExpiredException;
+import com.auth0.jwt.exceptions.JWTVerificationException;
+import org.springframework.test.util.ReflectionTestUtils;
 import jakarta.annotation.Resource;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.context.TestPropertySource;
@@ -30,6 +32,29 @@ class JwtUtilsTest {
 
     @Resource
     private JwtUtils jwtUtils;
+
+    @Test
+    void normalTokensHaveExpiry() {
+        assertNotNull(JWT.decode(jwtUtils.createToken(123L, "study-user")).getExpiresAt());
+    }
+
+    @Test
+    void localTestTokenHasNoExpiryAndIsRejectedAfterRestoringNormalMode() {
+        JwtUtils localUtils = new JwtUtils();
+        ReflectionTestUtils.setField(localUtils, "key", TEST_KEY);
+        ReflectionTestUtils.setField(localUtils, "expireDays", 0);
+        String token = localUtils.createToken(123L, "study-user");
+        assertNull(JWT.decode(token).getExpiresAt());
+        assertEquals(123L, localUtils.parseTokenAndGetUserId(token));
+        assertThrows(JWTVerificationException.class, () -> jwtUtils.parseTokenAndGetUserId(token));
+    }
+
+    @Test
+    void negativeExpiryIsRejected() {
+        JwtUtils localUtils = new JwtUtils();
+        ReflectionTestUtils.setField(localUtils, "expireDays", -1);
+        assertThrows(IllegalArgumentException.class, () -> localUtils.createToken(123L, "study-user"));
+    }
 
     @Test
     void validTokenReturnsUserId() {
