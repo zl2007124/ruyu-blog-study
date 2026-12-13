@@ -29,4 +29,16 @@ public class MailService {
         message.setText("文章：" + articleTitle + "\n\n收到新评论：\n" + content);
         javaMailSender.send(message);
     }
+    public void sendRegisterCode(String recipient, String code)
+    {
+        if(recipient == null || recipient.isBlank()
+                || recipient.trim().toLowerCase(java.util.Locale.ROOT).endsWith(".invalid"))
+            throw new IllegalArgumentException("收件邮箱为空或是学习占位地址，禁止投递");
+        SimpleMailMessage message = new SimpleMailMessage();
+        message.setFrom(from);
+        message.setTo(recipient);
+        message.setSubject("你的博客注册验证码");
+        message.setText("你的注册验证码是：" + code + "\n\n有效期为5分钟，请勿泄露给他人。");
+        javaMailSender.send(message);
+    }
 }
