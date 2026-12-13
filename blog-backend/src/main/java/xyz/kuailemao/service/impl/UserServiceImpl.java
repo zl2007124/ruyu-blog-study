@@ -7,11 +7,13 @@ import org.springframework.beans.BeanUtils;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.web.bind.annotation.RequestBody;
+import xyz.kuailemao.domain.DTO.UserAvatarDTO;
 import xyz.kuailemao.domain.DTO.UserUpdateDTO;
 import xyz.kuailemao.domain.entity.User;
 import xyz.kuailemao.domain.response.ResponseResult;
 import xyz.kuailemao.domain.vo.UserAccountVO;
 import xyz.kuailemao.mapper.UserMapper;
+import xyz.kuailemao.service.FileService;
 import xyz.kuailemao.service.UserService;
 import xyz.kuailemao.utils.JwtUtils;
 import xyz.kuailemao.utils.SecurityUtils;
@@ -38,6 +40,8 @@ public class UserServiceImpl implements UserService {
     private JwtUtils jwtUtils;
     @Resource
     private SecurityUtils securityUtils;
+    @Resource
+    private FileService fileService;
 
 
     @Override
@@ -87,6 +91,13 @@ public class UserServiceImpl implements UserService {
         }
         UserAccountVO vo = new UserAccountVO();
         BeanUtils.copyProperties(user, vo);
+        String avatar = user.getAvatar();
+        if(avatar == null || avatar.isBlank())
+            vo.setAvatar("");
+        else if(avatar.startsWith("http://") || avatar.startsWith("https://"))
+            vo.setAvatar(avatar);
+        else
+            vo.setAvatar(fileService.createPreviewUrl(avatar));
         return ResponseResult.success(vo);
     }
 
@@ -115,6 +126,27 @@ public class UserServiceImpl implements UserService {
             return ResponseResult.failure("更新失败");
         }
 
+        return ResponseResult.success();
+    }
+
+    @Override
+    public ResponseResult<Void> updateAvatar(UserAvatarDTO userAvatarDTO) {
+
+      Long id = securityUtils.getCurrentUserId();
+      if (id == null) {
+          return ResponseResult.failure("请先登录");
+      }
+        fileService.validateImageOwner(userAvatarDTO.getObjectName());
+        UpdateWrapper<User> updateWrapper = new UpdateWrapper<>();
+        updateWrapper.eq("id", id);
+        updateWrapper.eq("is_deleted", 0);
+        updateWrapper.eq("is_disable", 0);
+        updateWrapper.set("avatar", userAvatarDTO.getObjectName());
+        updateWrapper.set("update_time", new Date());
+        int row = userMapper.update(null, updateWrapper);
+        if (row == 0) {
+            return ResponseResult.failure("更新失败");
+        }
         return ResponseResult.success();
     }
 }

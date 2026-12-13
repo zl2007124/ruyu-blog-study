@@ -1,5 +1,6 @@
 package xyz.kuailemao.service;
 
+import xyz.kuailemao.domain.DTO.UserAvatarDTO;
 import xyz.kuailemao.domain.DTO.UserUpdateDTO;
 import xyz.kuailemao.domain.entity.User;
 import xyz.kuailemao.domain.response.ResponseResult;
@@ -23,4 +24,6 @@ public interface UserService {
     ResponseResult<UserAccountVO> getUserById();
 
     ResponseResult<Void> updateUser(UserUpdateDTO userUpdateDTO);
+
+    ResponseResult<Void> updateAvatar(UserAvatarDTO userAvatarDTO);
 }
