@@ -1,5 +1,6 @@
 package xyz.kuailemao.service;
 
+import xyz.kuailemao.domain.DTO.RegisterDTO;
 import xyz.kuailemao.domain.DTO.UserAvatarDTO;
 import xyz.kuailemao.domain.DTO.UserUpdateDTO;
 import xyz.kuailemao.domain.entity.User;
@@ -19,7 +20,7 @@ public interface UserService {
     /**
      * 注册
      */
-    ResponseResult<Void> register(String username, String password, String email);
+    ResponseResult<Void> register(RegisterDTO registerDTO);
 
     ResponseResult<UserAccountVO> getUserById();
 

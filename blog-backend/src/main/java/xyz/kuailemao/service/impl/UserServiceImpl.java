@@ -3,10 +3,14 @@ package xyz.kuailemao.service.impl;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
 import jakarta.annotation.Resource;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.BeanUtils;
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.data.redis.core.script.DefaultRedisScript;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
-import org.springframework.web.bind.annotation.RequestBody;
+import xyz.kuailemao.domain.DTO.RegisterDTO;
 import xyz.kuailemao.domain.DTO.UserAvatarDTO;
 import xyz.kuailemao.domain.DTO.UserUpdateDTO;
 import xyz.kuailemao.domain.entity.User;
@@ -18,17 +22,9 @@ import xyz.kuailemao.service.UserService;
 import xyz.kuailemao.utils.JwtUtils;
 import xyz.kuailemao.utils.SecurityUtils;
 
+import java.util.Collections;
 import java.util.Date;
-
-/**
- * 用户服务实现（Day 6~8 实现，核心）。
- *
- * 登录流程（照着这个思路实现）：
- * 1. 用 Mapper 按用户名查用户
- * 2. 用 PasswordEncoder.matches() 校验密码（BCrypt）
- * 3. 查该用户的角色（RoleMapper.selectRolesByUserId）和权限（PermissionMapper）
- * 4. 用 JwtUtils 生成 token 返回
- */
+import java.util.Locale;
 @Service
 public class UserServiceImpl implements UserService {
 
@@ -42,7 +38,10 @@ public class UserServiceImpl implements UserService {
     private SecurityUtils securityUtils;
     @Resource
     private FileService fileService;
-
+    @Resource
+    private StringRedisTemplate stringRedisTemplate;
+    @Resource
+    private HttpServletRequest request;
 
     @Override
     public ResponseResult<String> login(String username, String password) {
@@ -71,9 +70,68 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
-    public ResponseResult<Void> register(String username, String password, String email) {
-        // TODO: Day 6 实现注册（注意密码要 BCrypt 加密后存库，检查用户名/邮箱是否重复）
-        throw new UnsupportedOperationException("TODO: Day 6 实现 register");
+    public ResponseResult<Void> register(RegisterDTO registerDTO) {
+        String address = registerDTO.getEmail().trim().toLowerCase(Locale.ROOT);
+        String key = "auth:register:code:" + address;
+        String code = registerDTO.getCode();
+        QueryWrapper<User> queryWrapper = new QueryWrapper<>();
+        queryWrapper.eq("username", registerDTO.getUsername());
+        Long count = userMapper.selectCount(queryWrapper);
+        if (count > 0) {
+            return ResponseResult.failure("用户名已存在");
+        }
+        queryWrapper = new QueryWrapper<>();
+        queryWrapper.eq("email", address);
+        Long count1 = userMapper.selectCount(queryWrapper);
+        if (count1 > 0) {
+            return ResponseResult.failure("邮箱已存在");
+        }
+        String lua = """
+        local savedCode = redis.call('GET', KEYS[1])
+        if savedCode == ARGV[1] then
+            return redis.call('DEL', KEYS[1])
+        end
+        return 0
+        """;
+
+        DefaultRedisScript<Long> script = new DefaultRedisScript<>();
+        script.setScriptText(lua);
+        script.setResultType(Long.class);
+
+        Long result = stringRedisTemplate.execute(
+                script,
+                Collections.singletonList(key),
+                code
+        );
+
+        if (!Long.valueOf(1L).equals(result)) {
+            return ResponseResult.failure("验证码错误或已过期");
+        }
+
+
+        User newUser = new User();
+        newUser.setUsername(registerDTO.getUsername());
+        newUser.setPassword(passwordEncoder.encode(registerDTO.getPassword()));
+        newUser.setEmail(address);
+        newUser.setRegisterType(0);
+        newUser.setCreateTime(new Date());
+        newUser.setUpdateTime(new Date());
+        newUser.setIsDeleted(0);
+        newUser.setIsDisable(0);
+        newUser.setAvatar("");
+        newUser.setRegisterIp(request.getRemoteAddr());
+        newUser.setLoginTime(new Date());
+        int rows;
+        try {
+            rows = userMapper.insert(newUser);
+        } catch (DuplicateKeyException e) {
+            return ResponseResult.failure("用户名或邮箱已存在");
+        }
+
+        if (rows != 1) {
+            return ResponseResult.failure("注册失败");
+        }
+        return ResponseResult.success();
     }
 
     @Override

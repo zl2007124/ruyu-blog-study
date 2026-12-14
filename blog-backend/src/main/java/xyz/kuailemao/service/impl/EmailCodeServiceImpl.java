@@ -38,8 +38,8 @@ public class EmailCodeServiceImpl implements EmailCodeService {
         }
         QueryWrapper<User> queryWrapper = new QueryWrapper<>();
         queryWrapper.eq("email", address);
-        User user = userMapper.selectOne(queryWrapper);
-        if (user != null) {
+        Long count = userMapper.selectCount(queryWrapper);
+        if (count > 0) {
             throw new BusinessException("该邮箱已注册");
         }
         String cooldownKey = "auth:register:cooldown:" + address;

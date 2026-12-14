@@ -6,6 +6,7 @@ import org.springframework.web.bind.annotation.*;
 import xyz.kuailemao.annotation.AccessLimit;
 import xyz.kuailemao.domain.DTO.EmailCodeDTO;
 import xyz.kuailemao.domain.DTO.LoginDTO;
+import xyz.kuailemao.domain.DTO.RegisterDTO;
 import xyz.kuailemao.domain.response.ResponseResult;
 import xyz.kuailemao.domain.vo.UserAccountVO;
 import xyz.kuailemao.service.EmailCodeService;
@@ -41,9 +42,8 @@ public class AuthController {
      * 注册
      */
     @PostMapping("/register")
-    public ResponseResult<Void> register(@RequestBody Map<String, String> body) {
-        // TODO: Day 6 实现 —— 调用 UserService.register
-        throw new UnsupportedOperationException("TODO: Day 6 实现 register 接口");
+    public ResponseResult<Void> register(@RequestBody @Valid RegisterDTO registerDTO) {
+        return userService.register(registerDTO);
     }
 
     @PostMapping("/email/code")

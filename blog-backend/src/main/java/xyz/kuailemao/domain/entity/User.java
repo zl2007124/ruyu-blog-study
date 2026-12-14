@@ -38,6 +38,8 @@ public class User implements BaseData {
     private Integer registerType;
     /** 登录IP */
     private String loginIp;
+    /** 注册IP */
+    private String registerIp;
     /** 是否禁用 0否 1是 */
     private Integer isDisable;
     /** 最近登录时间 */
