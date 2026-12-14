@@ -39,8 +39,11 @@ public class JwtUtils {
      * @param username 用户名
      * @return JWT 字符串
      */
-    public String createToken(Long userId, String username) {
+    public String createToken(Long userId, String username,Integer tokenVersion) {
 
+        if (tokenVersion == null || tokenVersion < 0) {
+            throw new IllegalArgumentException("tokenVersion不能小于0");
+        }
         if (expireDays < 0) {
             throw new IllegalArgumentException("jwt.expire不能小于0");
         }
@@ -58,6 +61,7 @@ public class JwtUtils {
                 .withJWTId(tokenId)
                 .withClaim("userId", userId)
                 .withClaim("username", username)
+                .withClaim("tokenVersion", tokenVersion)
                 .withIssuedAt(Date.from(now));
 
         if (expireDays > 0) {
@@ -96,7 +100,10 @@ public class JwtUtils {
         if (tokenId == null || tokenId.isBlank()) {
             throw new JWTVerificationException("登录凭证缺少编号，请重新登录");
         }
-
+        Integer tokenVersion = decodedJWT.getClaim("tokenVersion").asInt();
+        if (tokenVersion == null || tokenVersion < 0) {
+            throw new IllegalArgumentException("tokenVersion不能小于0");
+        }
         return decodedJWT;
     }
 

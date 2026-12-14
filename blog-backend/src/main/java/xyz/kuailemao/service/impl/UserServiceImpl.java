@@ -12,10 +12,12 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import xyz.kuailemao.domain.DTO.RegisterDTO;
 import xyz.kuailemao.domain.DTO.UserAvatarDTO;
+import xyz.kuailemao.domain.DTO.UserPasswordDTO;
 import xyz.kuailemao.domain.DTO.UserUpdateDTO;
 import xyz.kuailemao.domain.entity.User;
 import xyz.kuailemao.domain.response.ResponseResult;
 import xyz.kuailemao.domain.vo.UserAccountVO;
+import xyz.kuailemao.exceptions.BusinessException;
 import xyz.kuailemao.mapper.UserMapper;
 import xyz.kuailemao.service.FileService;
 import xyz.kuailemao.service.UserService;
@@ -43,6 +45,35 @@ public class UserServiceImpl implements UserService {
     @Resource
     private HttpServletRequest request;
 
+    private User validatePasswordChange(UserPasswordDTO dto){
+
+        Long userId = securityUtils.getCurrentUserId();
+        if(userId == null)
+            throw new RuntimeException("用户未登录");
+
+        User user = userMapper.selectById(userId);
+        if (user == null||!Integer.valueOf(0).equals(user.getIsDeleted())||!Integer.valueOf(0).equals(user.getIsDisable())) {
+            throw new RuntimeException("用户不存在");
+        }
+
+        String oldPassword = dto.getOldPassword();
+        String newPassword = dto.getNewPassword();
+        String savedPassword = user.getPassword();
+
+        boolean oldPasswordCorrect =
+                passwordEncoder.matches(oldPassword, savedPassword);
+
+        if (!oldPasswordCorrect) {
+            throw new BusinessException("旧密码错误");
+        }
+
+        if (oldPassword.equals(newPassword)) {
+            throw new BusinessException("新密码不能与旧密码相同");
+        }
+
+
+        return user;
+    }
     @Override
     public ResponseResult<String> login(String username, String password) {
         QueryWrapper<User> condition = new QueryWrapper<>();
@@ -63,7 +94,8 @@ public class UserServiceImpl implements UserService {
 
         String token = jwtUtils.createToken(
                 user.getId(),
-                user.getUsername()
+                user.getUsername(),
+                user.getTokenVersion()
         );
 
         return ResponseResult.success(token);
@@ -203,6 +235,27 @@ public class UserServiceImpl implements UserService {
         updateWrapper.set("update_time", new Date());
         int row = userMapper.update(null, updateWrapper);
         if (row == 0) {
+            return ResponseResult.failure("更新失败");
+        }
+        return ResponseResult.success();
+    }
+
+    @Override
+    public ResponseResult<Void> changePassword(UserPasswordDTO userPasswordDTO) {
+        User user = validatePasswordChange(userPasswordDTO);
+        String newPassword = userPasswordDTO.getNewPassword();
+        String newPasswordHash = passwordEncoder.encode(newPassword);
+        UpdateWrapper<User> updateWrapper = new UpdateWrapper<>();
+        updateWrapper.eq("id", user.getId());
+        updateWrapper.eq("is_deleted", 0);
+        updateWrapper.eq("is_disable", 0);
+        updateWrapper.eq("password", user.getPassword());
+        updateWrapper.eq("token_version", user.getTokenVersion());
+        updateWrapper.set("password", newPasswordHash);
+        updateWrapper.set("token_version", user.getTokenVersion() + 1);
+        updateWrapper.set("update_time", new Date());
+        int row = userMapper.update(null, updateWrapper);
+        if (row != 1) {
             return ResponseResult.failure("更新失败");
         }
         return ResponseResult.success();

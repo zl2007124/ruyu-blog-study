@@ -35,7 +35,7 @@ class JwtUtilsTest {
 
     @Test
     void normalTokensHaveExpiry() {
-        assertNotNull(JWT.decode(jwtUtils.createToken(123L, "study-user")).getExpiresAt());
+        assertNotNull(JWT.decode(jwtUtils.createToken(123L, "study-user", 0)).getExpiresAt());
     }
 
     @Test
@@ -43,7 +43,7 @@ class JwtUtilsTest {
         JwtUtils localUtils = new JwtUtils();
         ReflectionTestUtils.setField(localUtils, "key", TEST_KEY);
         ReflectionTestUtils.setField(localUtils, "expireDays", 0);
-        String token = localUtils.createToken(123L, "study-user");
+        String token = localUtils.createToken(123L, "study-user", 0);
         assertNull(JWT.decode(token).getExpiresAt());
         assertEquals(123L, localUtils.parseTokenAndGetUserId(token));
         assertThrows(JWTVerificationException.class, () -> jwtUtils.parseTokenAndGetUserId(token));
@@ -53,13 +53,13 @@ class JwtUtilsTest {
     void negativeExpiryIsRejected() {
         JwtUtils localUtils = new JwtUtils();
         ReflectionTestUtils.setField(localUtils, "expireDays", -1);
-        assertThrows(IllegalArgumentException.class, () -> localUtils.createToken(123L, "study-user"));
+        assertThrows(IllegalArgumentException.class, () -> localUtils.createToken(123L, "study-user", 0));
     }
 
     @Test
     void validTokenReturnsUserId() {
         // 1. 模拟给编号为 123 的用户签发凭证。
-        String token = jwtUtils.createToken(123L, "study-user");
+        String token = jwtUtils.createToken(123L, "study-user", 0);
 
         // 2. 调用你写的校验方法。
         Long userId = jwtUtils.parseTokenAndGetUserId(token);
@@ -71,7 +71,7 @@ class JwtUtilsTest {
 
     @Test
     void changedPayloadIsRejected() {
-        String token = jwtUtils.createToken(123L, "study-user");
+        String token = jwtUtils.createToken(123L, "study-user", 0);
 
         // JWT 的三部分用点号分隔：头部.内容.签名。
         String[] parts = token.split("\\.");

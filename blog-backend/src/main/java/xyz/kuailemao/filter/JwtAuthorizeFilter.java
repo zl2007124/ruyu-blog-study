@@ -68,10 +68,12 @@ public class JwtAuthorizeFilter extends OncePerRequestFilter {
         // 3. 校验 token，获取用户编号
         Long userId;
         String tokenId;
+        Integer tokenVersion;
         try {
             DecodedJWT decodedJWT = jwtUtils.verifyToken(token);
             userId = decodedJWT.getClaim("userId").asLong();
             tokenId = decodedJWT.getId();
+            tokenVersion = decodedJWT.getClaim("tokenVersion").asInt();
         } catch (JWTVerificationException | IllegalArgumentException e) {
             // 凭证无效，不建立登录身份
             filterChain.doFilter(request, response);
@@ -102,6 +104,12 @@ public class JwtAuthorizeFilter extends OncePerRequestFilter {
         loginUser.setUser(user);
         // 用户不存在、已删除或者被禁用，不能建立登录身份
         if (!loginUser.isEnabled()) {
+            filterChain.doFilter(request, response);
+            return;
+        }
+        Integer currentVersion =  user.getTokenVersion();
+        if (!tokenVersion.equals(currentVersion)) {
+            SecurityContextHolder.clearContext();
             filterChain.doFilter(request, response);
             return;
         }

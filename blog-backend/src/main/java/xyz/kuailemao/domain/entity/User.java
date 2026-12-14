@@ -26,6 +26,8 @@ public class User implements BaseData {
     private String username;
     /** 密码（存 BCrypt 加密后的值） */
     private String password;
+    /** 凭证版本，修改密码时递增 */
+    private Integer tokenVersion;
     /** 性别 0未定义 1男 2女 */
     private Integer gender;
     /** 头像 */
