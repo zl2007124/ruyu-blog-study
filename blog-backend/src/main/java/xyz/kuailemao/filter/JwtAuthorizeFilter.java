@@ -1,10 +1,12 @@
 package xyz.kuailemao.filter;
 
 import com.auth0.jwt.exceptions.JWTVerificationException;
+import com.auth0.jwt.interfaces.DecodedJWT;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.dao.DataAccessException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -16,6 +18,7 @@ import xyz.kuailemao.domain.entity.User;
 import xyz.kuailemao.mapper.PermissionMapper;
 import xyz.kuailemao.mapper.RoleMapper;
 import xyz.kuailemao.mapper.UserMapper;
+import xyz.kuailemao.service.TokenBlacklistService;
 import xyz.kuailemao.utils.JwtUtils;
 
 import java.io.IOException;
@@ -30,12 +33,15 @@ public class JwtAuthorizeFilter extends OncePerRequestFilter {
     private final UserMapper userMapper;
     private final RoleMapper roleMapper;
     private final PermissionMapper permissionMapper;
+    private final TokenBlacklistService tokenBlacklistService;
     // 创建过滤器时，把它需要的两个工具传进来
-    public JwtAuthorizeFilter(JwtUtils jwtUtils, UserMapper userMapper, RoleMapper roleMapper, PermissionMapper permissionMapper) {
+    public JwtAuthorizeFilter(JwtUtils jwtUtils, UserMapper userMapper, RoleMapper roleMapper, PermissionMapper permissionMapper, TokenBlacklistService tokenBlacklistService) {
         this.jwtUtils = jwtUtils;
         this.userMapper = userMapper;
         this.roleMapper = roleMapper;
         this.permissionMapper = permissionMapper;
+        this.tokenBlacklistService = tokenBlacklistService;
+
     }
 
     @Override
@@ -61,15 +67,34 @@ public class JwtAuthorizeFilter extends OncePerRequestFilter {
 
         // 3. 校验 token，获取用户编号
         Long userId;
-
+        String tokenId;
         try {
-            userId = jwtUtils.parseTokenAndGetUserId(token);
+            DecodedJWT decodedJWT = jwtUtils.verifyToken(token);
+            userId = decodedJWT.getClaim("userId").asLong();
+            tokenId = decodedJWT.getId();
         } catch (JWTVerificationException | IllegalArgumentException e) {
             // 凭证无效，不建立登录身份
             filterChain.doFilter(request, response);
             return;
         }
+        boolean revoked;
 
+        try {
+            revoked = tokenBlacklistService.isRevoked(tokenId);
+        } catch (DataAccessException | IllegalStateException e) {
+            SecurityContextHolder.clearContext();
+
+            response.setStatus(HttpServletResponse.SC_SERVICE_UNAVAILABLE);
+            response.setContentType("application/json;charset=UTF-8");
+            response.getWriter().write(
+                    "{\"code\":503,\"msg\":\"登录状态校验暂不可用，请稍后重试\"}");
+            return;
+        }
+        if (revoked) {
+            SecurityContextHolder.clearContext();
+            filterChain.doFilter(request, response);
+            return;
+        }
         // 4. 根据编号查询用户
         User user = userMapper.selectById(userId);
 

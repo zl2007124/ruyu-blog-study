@@ -11,6 +11,8 @@ import com.auth0.jwt.interfaces.DecodedJWT;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Date;
+import java.util.UUID;
+
 /**
  * JWT 工具类（核心，Day 6 实现）。
  *
@@ -49,8 +51,11 @@ public class JwtUtils {
         // 2. expire=0仅用于临时本地测试：不设置过期时间；正常配置为7天。
         Instant now = Instant.now();
 
+        //生成随机编号
+        String tokenId = UUID.randomUUID().toString();
         // 3. 放入用户信息，并签名生成 token
         JWTCreator.Builder builder = JWT.create()
+                .withJWTId(tokenId)
                 .withClaim("userId", userId)
                 .withClaim("username", username)
                 .withIssuedAt(Date.from(now));
@@ -59,10 +64,7 @@ public class JwtUtils {
             Instant expiresAt = now.plus(expireDays, ChronoUnit.DAYS);
             builder.withExpiresAt(Date.from(expiresAt));
         }
-
-        String token = builder.sign(algorithm);
-
-        return token;
+        return builder.sign(algorithm);
     }
 
     /**
@@ -70,7 +72,7 @@ public class JwtUtils {
      * @param token JWT 字符串
      * @return 校验通过返回 claims 信息，失败抛异常
      */
-    public Long parseTokenAndGetUserId(String token) {
+    public DecodedJWT verifyToken(String token) {
 
         Algorithm algorithm = Algorithm.HMAC256(key);
 
@@ -90,6 +92,16 @@ public class JwtUtils {
             throw new IllegalArgumentException("登录凭证缺少有效用户编号");
         }
 
-        return userId;
+        String tokenId = decodedJWT.getId();
+        if (tokenId == null || tokenId.isBlank()) {
+            throw new JWTVerificationException("登录凭证缺少编号，请重新登录");
+        }
+
+        return decodedJWT;
+    }
+
+    public Long parseTokenAndGetUserId(String token) {
+        DecodedJWT decodedJWT = verifyToken(token);
+        return decodedJWT.getClaim("userId").asLong();
     }
 }

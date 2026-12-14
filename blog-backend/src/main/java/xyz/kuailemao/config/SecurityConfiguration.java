@@ -14,6 +14,7 @@ import xyz.kuailemao.filter.JwtAuthorizeFilter;
 import xyz.kuailemao.mapper.PermissionMapper;
 import xyz.kuailemao.mapper.RoleMapper;
 import xyz.kuailemao.mapper.UserMapper;
+import xyz.kuailemao.service.TokenBlacklistService;
 import xyz.kuailemao.utils.JwtUtils;
 
 /**
@@ -50,6 +51,9 @@ public class SecurityConfiguration {
 
     @Resource
     private PermissionMapper permissionMapper;
+
+    @Resource
+    private TokenBlacklistService tokenBlacklistService;
     /**
      * 过滤链配置
      */
@@ -87,6 +91,7 @@ public class SecurityConfiguration {
                 .requestMatchers(HttpMethod.POST, "/user/auth/avatar").authenticated()
                 .requestMatchers(HttpMethod.POST, "/auth/email/code").permitAll()
                 .requestMatchers(HttpMethod.POST, "/auth/register").permitAll()
+                .requestMatchers(HttpMethod.POST, "/auth/logout").authenticated()
                 .anyRequest().denyAll());
 
 
@@ -105,7 +110,8 @@ public class SecurityConfiguration {
                                 "/user/auth/update",
                                 "/user/auth/avatar",
                                 "/auth/email/code",
-                                "/auth/register"
+                                "/auth/register",
+                                "/auth/logout"
                         )
                 );
       // 每次请求都根据 token 认证，不依赖 Session 保存登录身份
@@ -114,7 +120,7 @@ public class SecurityConfiguration {
 
       // 创建 JWT 过滤器
         JwtAuthorizeFilter jwtFilter =
-                new JwtAuthorizeFilter(jwtUtils, userMapper, roleMapper, permissionMapper);
+                new JwtAuthorizeFilter(jwtUtils, userMapper, roleMapper, permissionMapper, tokenBlacklistService);
 
         // 在后续身份和权限检查之前，先执行 JWT 身份认证
         http.addFilterBefore(

@@ -10,6 +10,7 @@ import xyz.kuailemao.domain.DTO.RegisterDTO;
 import xyz.kuailemao.domain.response.ResponseResult;
 import xyz.kuailemao.domain.vo.UserAccountVO;
 import xyz.kuailemao.service.EmailCodeService;
+import xyz.kuailemao.service.TokenBlacklistService;
 import xyz.kuailemao.service.UserService;
 
 import javax.xml.transform.Result;
@@ -27,6 +28,8 @@ public class AuthController {
     private UserService userService;
     @Resource
     private EmailCodeService emailCodeService;
+    @Resource
+    private TokenBlacklistService tokenBlacklistService;
     /**
      * 登录
      * 请求体：{ "username": "xxx", "password": "xxx" }
@@ -51,5 +54,21 @@ public class AuthController {
     public ResponseResult<Void> sendEmailCode(@RequestBody @Valid EmailCodeDTO emailCodeDTO) {
         emailCodeService.sendRegisterCode(emailCodeDTO.getEmail());
         return ResponseResult.success();
+    }
+    //登出
+    @PostMapping("/logout")
+    public ResponseResult<Void> logout(@RequestHeader("Authorization") String authorization) {
+        if (!authorization.startsWith("Bearer ")) {
+            return ResponseResult.failure("登录凭证格式错误");
+        }
+
+        String token = authorization.substring(7).trim();
+
+        if (token.isBlank()) {
+            return ResponseResult.failure("登录凭证不能为空");
+        }
+
+        tokenBlacklistService.revoke(token);
+            return ResponseResult.success();
     }
 }
