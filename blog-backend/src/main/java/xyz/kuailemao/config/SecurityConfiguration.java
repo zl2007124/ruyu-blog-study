@@ -1,6 +1,8 @@
 package xyz.kuailemao.config;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.annotation.Resource;
+import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.http.SessionCreationPolicy;
@@ -10,6 +12,8 @@ import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import xyz.kuailemao.domain.response.ResponseResult;
+import xyz.kuailemao.enums.RespEnum;
 import xyz.kuailemao.filter.JwtAuthorizeFilter;
 import xyz.kuailemao.mapper.PermissionMapper;
 import xyz.kuailemao.mapper.RoleMapper;
@@ -54,6 +58,9 @@ public class SecurityConfiguration {
 
     @Resource
     private TokenBlacklistService tokenBlacklistService;
+
+    @Resource
+    private ObjectMapper objectMapper;
     /**
      * 过滤链配置
      */
@@ -126,6 +133,31 @@ public class SecurityConfiguration {
       // 每次请求都根据 token 认证，不依赖 Session 保存登录身份
         http.sessionManagement(session -> session
                 .sessionCreationPolicy(SessionCreationPolicy.STATELESS));
+
+        http.exceptionHandling(configurer -> configurer
+                .authenticationEntryPoint((request, response, exception) -> {
+                    response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+                    response.setContentType("application/json;charset=UTF-8");
+
+                    ResponseResult<Void> result = ResponseResult.failure(
+                            RespEnum.NOT_LOGIN.getCode(),
+                            "登录状态无效，请重新登录"
+                    );
+
+                    objectMapper.writeValue(response.getWriter(), result);
+                })
+                .accessDeniedHandler((request, response, exception) -> {
+                    response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+                    response.setContentType("application/json;charset=UTF-8");
+
+                    ResponseResult<Void> result = ResponseResult.failure(
+                            RespEnum.NO_PERMISSION.getCode(),
+                            "没有权限执行此操作"
+                    );
+
+                    objectMapper.writeValue(response.getWriter(), result);
+                })
+        );
 
       // 创建 JWT 过滤器
         JwtAuthorizeFilter jwtFilter =
