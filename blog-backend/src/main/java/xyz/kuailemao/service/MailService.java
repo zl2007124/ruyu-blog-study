@@ -41,4 +41,19 @@ public class MailService {
         message.setText("你的注册验证码是：" + code + "\n\n有效期为5分钟，请勿泄露给他人。");
         javaMailSender.send(message);
     }
+    /*
+    * 找回密码*/
+    public void sendResetCode(String recipient, String code){
+        if(recipient == null || recipient.isBlank()
+                || recipient.trim().toLowerCase(java.util.Locale.ROOT).endsWith(".invalid"))
+            throw new IllegalArgumentException("收件邮箱为空");
+
+        SimpleMailMessage message = new SimpleMailMessage();
+        message.setFrom(from);
+        message.setTo(recipient);
+        message.setSubject("你的博客找回密码验证码");
+        message.setText("你的找回密码验证码是：" + code + "\n\n有效期为5分钟，请勿泄露给他人。");
+        javaMailSender.send(message);
+    }
+
 }

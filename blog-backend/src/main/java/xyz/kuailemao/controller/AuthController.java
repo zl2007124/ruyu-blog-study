@@ -7,6 +7,7 @@ import xyz.kuailemao.annotation.AccessLimit;
 import xyz.kuailemao.domain.DTO.EmailCodeDTO;
 import xyz.kuailemao.domain.DTO.LoginDTO;
 import xyz.kuailemao.domain.DTO.RegisterDTO;
+import xyz.kuailemao.domain.DTO.ResetPasswordDTO;
 import xyz.kuailemao.domain.response.ResponseResult;
 import xyz.kuailemao.domain.vo.UserAccountVO;
 import xyz.kuailemao.service.EmailCodeService;
@@ -70,5 +71,22 @@ public class AuthController {
 
         tokenBlacklistService.revoke(token);
             return ResponseResult.success();
+    }
+
+    @PostMapping("/password/code")
+    @AccessLimit(seconds =60,maxCount = 5)
+    public ResponseResult<Void> sendPasswordCode(@RequestBody @Valid EmailCodeDTO emailCodeDTO) {
+        emailCodeService.sendResetCode(emailCodeDTO.getEmail());
+        return ResponseResult.<Void>success(
+                null,
+                "如果该邮箱可用于找回密码，验证码将发送，请稍后查看"
+        );
+    }
+    @PostMapping("/password/reset")
+    @AccessLimit(seconds = 60, maxCount = 5)
+    public ResponseResult<Void> resetPassword(
+            @RequestBody @Valid ResetPasswordDTO dto) {
+
+        return userService.resetPassword(dto);
     }
 }

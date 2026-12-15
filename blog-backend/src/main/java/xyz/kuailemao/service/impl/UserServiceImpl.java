@@ -10,15 +10,13 @@ import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.script.DefaultRedisScript;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
-import xyz.kuailemao.domain.DTO.RegisterDTO;
-import xyz.kuailemao.domain.DTO.UserAvatarDTO;
-import xyz.kuailemao.domain.DTO.UserPasswordDTO;
-import xyz.kuailemao.domain.DTO.UserUpdateDTO;
+import xyz.kuailemao.domain.DTO.*;
 import xyz.kuailemao.domain.entity.User;
 import xyz.kuailemao.domain.response.ResponseResult;
 import xyz.kuailemao.domain.vo.UserAccountVO;
 import xyz.kuailemao.exceptions.BusinessException;
 import xyz.kuailemao.mapper.UserMapper;
+import xyz.kuailemao.service.EmailCodeService;
 import xyz.kuailemao.service.FileService;
 import xyz.kuailemao.service.UserService;
 import xyz.kuailemao.utils.JwtUtils;
@@ -44,6 +42,8 @@ public class UserServiceImpl implements UserService {
     private StringRedisTemplate stringRedisTemplate;
     @Resource
     private HttpServletRequest request;
+    @Resource
+    private EmailCodeService emailCodeService;
 
     private User validatePasswordChange(UserPasswordDTO dto){
 
@@ -250,6 +250,43 @@ public class UserServiceImpl implements UserService {
         updateWrapper.eq("is_deleted", 0);
         updateWrapper.eq("is_disable", 0);
         updateWrapper.eq("password", user.getPassword());
+        updateWrapper.eq("token_version", user.getTokenVersion());
+        updateWrapper.set("password", newPasswordHash);
+        updateWrapper.set("token_version", user.getTokenVersion() + 1);
+        updateWrapper.set("update_time", new Date());
+        int row = userMapper.update(null, updateWrapper);
+        if (row != 1) {
+            return ResponseResult.failure("更新失败");
+        }
+        return ResponseResult.success();
+    }
+
+    @Override
+    public ResponseResult<Void> resetPassword(ResetPasswordDTO dto) {
+        String address = dto.getEmail().trim().toLowerCase(Locale.ROOT);
+        QueryWrapper<User> condition = new QueryWrapper<>();
+        condition.eq("email", address);
+        condition.eq("is_deleted", 0);
+        condition.eq("is_disable", 0);
+
+        User user = userMapper.selectOne(condition);
+
+        if(user == null){
+            throw new BusinessException(
+                    "验证码错误或已过期，请检查或重新获取");
+        }
+
+        emailCodeService.consumeResetCode(address, dto.getCode());
+
+        String newPassword = dto.getNewPassword();
+        String newPasswordHash = passwordEncoder.encode(newPassword);
+
+        UpdateWrapper<User> updateWrapper = new UpdateWrapper<>();
+        updateWrapper.eq("id", user.getId());
+        updateWrapper.eq("is_deleted", 0);
+        updateWrapper.eq("is_disable", 0);
+        updateWrapper.eq("password", user.getPassword());
+        updateWrapper.eq("email",address);
         updateWrapper.eq("token_version", user.getTokenVersion());
         updateWrapper.set("password", newPasswordHash);
         updateWrapper.set("token_version", user.getTokenVersion() + 1);

@@ -1,9 +1,6 @@
 package xyz.kuailemao.service;
 
-import xyz.kuailemao.domain.DTO.RegisterDTO;
-import xyz.kuailemao.domain.DTO.UserAvatarDTO;
-import xyz.kuailemao.domain.DTO.UserPasswordDTO;
-import xyz.kuailemao.domain.DTO.UserUpdateDTO;
+import xyz.kuailemao.domain.DTO.*;
 import xyz.kuailemao.domain.entity.User;
 import xyz.kuailemao.domain.response.ResponseResult;
 import xyz.kuailemao.domain.vo.UserAccountVO;
@@ -30,4 +27,6 @@ public interface UserService {
     ResponseResult<Void> updateAvatar(UserAvatarDTO userAvatarDTO);
 
     ResponseResult<Void> changePassword(UserPasswordDTO userPasswordDTO);
+
+    ResponseResult<Void> resetPassword(ResetPasswordDTO dto);
 }

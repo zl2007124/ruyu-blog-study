@@ -93,6 +93,11 @@ public class SecurityConfiguration {
                 .requestMatchers(HttpMethod.POST, "/auth/register").permitAll()
                 .requestMatchers(HttpMethod.POST, "/auth/logout").authenticated()
                 .requestMatchers(HttpMethod.POST, "/user/auth/password").authenticated()
+                .requestMatchers(
+                        HttpMethod.POST,
+                        "/auth/password/code",
+                        "/auth/password/reset"
+                ).permitAll()
                 .anyRequest().denyAll());
 
 
@@ -113,7 +118,9 @@ public class SecurityConfiguration {
                                 "/auth/email/code",
                                 "/auth/register",
                                 "/auth/logout",
-                                "/user/auth/password"
+                                "/user/auth/password",
+                                "/auth/password/code",
+                                "/auth/password/reset"
                         )
                 );
       // 每次请求都根据 token 认证，不依赖 Session 保存登录身份

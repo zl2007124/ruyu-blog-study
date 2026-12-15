@@ -16,5 +16,5 @@ spring:
 mybatis-plus:
   configuration:
     # 打印 SQL 日志，方便学习时看执行了什么
-    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+    log-impl: org.apache.ibatis.logging.nologging.NoLoggingImpl
     map-underscore-to-camel-case: true
