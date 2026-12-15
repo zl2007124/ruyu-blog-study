@@ -169,7 +169,7 @@ public class ArticleServiceImpl implements ArticleService {
         return result;
     }
     @Override
-    public ResponseResult<?> listArticle(Integer page, Integer pageSize, Long categoryId, String keyword) {
+    public ResponseResult<?> listArticle(Integer page, Integer pageSize, Long categoryId, String keyword, Long tagId) {
        if(page==null||page<1)
        {
            return ResponseResult.failure("页码参数错误");
@@ -177,6 +177,9 @@ public class ArticleServiceImpl implements ArticleService {
         if(pageSize == null||pageSize<1 || pageSize>100)
         {
             return ResponseResult.failure("页大小参数错误");
+        }
+        if (tagId != null && tagId <= 0) {
+            return ResponseResult.failure("标签编号必须大于0");
         }
         Page<Article> articlePage = new Page<>(page, pageSize);
         //准备查询条件
@@ -192,6 +195,21 @@ public class ArticleServiceImpl implements ArticleService {
         if(keyword !=null&&!keyword.trim().isEmpty())
         {
             condition.like("article_title", keyword.trim());
+        }
+        if (tagId != null) {
+            // 标签参数单独绑定；只检查是否存在关联，不展开关联行，避免文章重复。
+            String tagFilter = """
+                    EXISTS (
+                        SELECT 1
+                        FROM t_article_tag rel
+                        INNER JOIN t_tag tag ON tag.id = rel.tag_id
+                        WHERE rel.article_id = t_article.id
+                          AND rel.tag_id = {0}
+                          AND rel.is_deleted = 0
+                          AND tag.is_deleted = 0
+                    )
+                    """;
+            condition.apply(tagFilter, tagId);
         }
         /*置顶*/
         condition.orderByDesc("is_top");

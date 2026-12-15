@@ -47,8 +47,9 @@ public class ArticleController {
     public ResponseResult<?> list(@RequestParam(defaultValue = "1") Integer page,
                                   @RequestParam(defaultValue = "10") Integer pageSize,
                                   @RequestParam(required = false) Long categoryId,
-                                  @RequestParam(required = false) String keyword) {
-         return articleService.listArticle(page, pageSize, categoryId, keyword);
+                                  @RequestParam(required = false) String keyword,
+                                  @RequestParam(required = false) Long tagId) {
+         return articleService.listArticle(page, pageSize, categoryId, keyword, tagId);
     }
 
     /**

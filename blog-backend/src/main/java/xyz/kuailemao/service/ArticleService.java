@@ -16,7 +16,7 @@ public interface ArticleService {
     /**
      * 分页查询文章列表（Day 3 实现 MyBatis-Plus 分页）
      */
-    ResponseResult<?> listArticle(Integer page, Integer pageSize, Long categoryId, String keyword);
+    ResponseResult<?> listArticle(Integer page, Integer pageSize, Long categoryId, String keyword, Long tagId);
 
     /** 后台文章分页查询。 */
     ResponseResult<Page<ArticleBackVO>> listBackArticle(ArticleQueryDTO dto);
