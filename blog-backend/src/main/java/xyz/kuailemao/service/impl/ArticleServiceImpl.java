@@ -4,8 +4,12 @@ import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import jakarta.annotation.Resource;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import xyz.kuailemao.domain.DTO.ArticleAddDTO;
 import xyz.kuailemao.domain.DTO.ArticleQueryDTO;
 import xyz.kuailemao.domain.DTO.ArticleUpdateDTO;
@@ -31,6 +35,7 @@ import xyz.kuailemao.utils.SecurityUtils;
 import java.util.*;
 import java.util.concurrent.TimeUnit;
 
+@Slf4j
 @Service
 public class ArticleServiceImpl implements ArticleService {
 
@@ -423,6 +428,7 @@ public class ArticleServiceImpl implements ArticleService {
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public ResponseResult<Void> updateArticle(ArticleUpdateDTO articleUpdateDTO) {
 
         if (articleUpdateDTO == null
@@ -505,15 +511,39 @@ public class ArticleServiceImpl implements ArticleService {
         if (cover != null) {
             update.set("article_cover", cover);
         }
+        if (categoryId != null) {
+            update.set("category_id", categoryId);
+        }
+        Integer articleType = articleUpdateDTO.getArticleType();
 
+        if (articleType != null) {
+            update.set("article_type", articleType);
+        }
         int result = articleMapper.update(null, update);
         if(result<=0)
             throw new BusinessException("修改文章失败");
-
-        //更新缓存
-        String cacheKey = "blog:article:detail:" + article.getId();
-        redisCache.delete(cacheKey);
+        syncArticleTags(articleId, tagIds);
+        // 先登记动作，等文章和标签事务提交成功后才删除缓存。
+        evictArticleCacheAfterCommit(articleId);
         return ResponseResult.success();
+    }
+
+    /** 仅在事务内调用：提交成功后清理详情缓存，回滚时不执行。 */
+    private void evictArticleCacheAfterCommit(Long articleId) {
+        TransactionSynchronization callback = new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                String cacheKey = "blog:article:detail:" + articleId;
+                try {
+                    redisCache.delete(cacheKey);
+                } catch (DataAccessException e) {
+                    // 数据库已经提交，缓存失败不能再被当成保存失败或声称回滚。
+                    log.error("文章{}已提交，但详情缓存清理失败，异常类型：{}",
+                            articleId, e.getClass().getSimpleName());
+                }
+            }
+        };
+        TransactionSynchronizationManager.registerSynchronization(callback);
     }
 
     @Override
@@ -634,5 +664,29 @@ public class ArticleServiceImpl implements ArticleService {
             throw new BusinessException("文章浏览量更新失败");
         }
         return newCount;
+    }
+    private void syncArticleTags(Long articleId, List<Long> tagIds) {
+        if (tagIds == null) {
+            return;
+        }
+
+        QueryWrapper<ArticleTag> condition = new QueryWrapper<>();
+        condition.eq("article_id", articleId);
+
+        articleTagMapper.delete(condition);
+
+        for (Long tagId : tagIds) {
+            ArticleTag relation = new ArticleTag();
+            relation.setArticleId(articleId);
+            relation.setTagId(tagId);
+            relation.setCreateTime(new Date());
+            relation.setIsDeleted(0);
+
+            int rows = articleTagMapper.insert(relation);
+
+            if (rows != 1) {
+                throw new BusinessException("保存文章标签失败");
+            }
+        }
     }
 }
