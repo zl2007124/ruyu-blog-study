@@ -12,9 +12,11 @@ import xyz.kuailemao.domain.DTO.ArticleUpdateDTO;
 import xyz.kuailemao.domain.entity.Article;
 import xyz.kuailemao.domain.entity.ArticleTag;
 import xyz.kuailemao.domain.entity.Category;
+import xyz.kuailemao.domain.entity.Tag;
 import xyz.kuailemao.domain.response.ResponseResult;
 import xyz.kuailemao.domain.vo.ArticleBackVO;
 import xyz.kuailemao.domain.vo.ArticleDetailVO;
+import xyz.kuailemao.domain.vo.ArticleEditVO;
 import xyz.kuailemao.domain.vo.ArticleListVO;
 import xyz.kuailemao.exceptions.BusinessException;
 import xyz.kuailemao.mapper.ArticleMapper;
@@ -508,6 +510,60 @@ public class ArticleServiceImpl implements ArticleService {
         redisCache.delete(cacheKey);
         return ResponseResult.success();
     }
+
+    @Override
+    public ResponseResult<ArticleEditVO> getArticleForEdit(Long id) {
+        Long userId = securityUtils.getCurrentUserId();
+        if (userId == null) {
+            return ResponseResult.failure("请先登录");
+        }
+        if (id == null || id <= 0) {
+            return ResponseResult.failure("文章编号参数错误");
+        }
+        Article article = articleMapper.selectById(id);
+        if (article == null || !userId.equals(article.getUserId())) {
+            return ResponseResult.failure("文章不存在或无权限编辑");
+        }
+
+        QueryWrapper<ArticleTag> condition = new QueryWrapper<>();
+        condition.eq("article_id",id);
+        condition.orderByAsc("id");
+
+        List<ArticleTag> relations = articleTagMapper.selectList(condition);
+        List<Long> tagIds = new ArrayList<>();
+
+        for(ArticleTag relation : relations){
+            Long tagId = relation.getTagId();
+            if(tagId ==null||tagIds.contains(tagId)) {
+                continue;
+            }
+
+            Tag tag = tagMapper.selectById(tagId);
+
+            if(tag!=null){
+                tagIds.add(tagId);
+            }
+
+        }
+        ArticleEditVO vo = new ArticleEditVO();
+        vo.setId(article.getId());
+        vo.setArticleTitle(article.getArticleTitle());
+        vo.setArticleContent(article.getArticleContent());
+        vo.setCategoryId(article.getCategoryId());
+        vo.setArticleType(article.getArticleType());
+        vo.setIsTop(article.getIsTop());
+        vo.setStatus(article.getStatus());
+        vo.setTagIds(tagIds);
+
+        String cover = article.getArticleCover();
+        String coverUrl = getCoverUrl(cover);
+
+        vo.setArticleCover(cover);
+        vo.setArticleCoverUrl(coverUrl);
+
+        return ResponseResult.success(vo);
+    }
+
     private String getCoverUrl(String cover) {
 
         // 没有封面

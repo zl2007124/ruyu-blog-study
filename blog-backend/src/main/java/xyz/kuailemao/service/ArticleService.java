@@ -8,6 +8,7 @@ import xyz.kuailemao.domain.entity.Article;
 import xyz.kuailemao.domain.response.ResponseResult;
 import xyz.kuailemao.domain.vo.ArticleBackVO;
 import xyz.kuailemao.domain.vo.ArticleDetailVO;
+import xyz.kuailemao.domain.vo.ArticleEditVO;
 
 /**
  * 文章服务接口（Day 3 + Day 11 实现）。
@@ -41,4 +42,9 @@ public interface ArticleService {
      * 删除文章
      */
     ResponseResult<Void> deleteArticle(Long id);
+/*
+* 编辑文章回显*/
+    ResponseResult<ArticleEditVO> getArticleForEdit(Long id);
+
+
 }

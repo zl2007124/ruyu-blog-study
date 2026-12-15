@@ -85,6 +85,7 @@ public class SecurityConfiguration {
                 .requestMatchers(HttpMethod.GET, "/article/list").permitAll()
                 .requestMatchers(HttpMethod.GET, "/article/{id}").permitAll()
                 .requestMatchers(HttpMethod.POST, "/article/back/list").hasAuthority("blog:article:list")
+                .requestMatchers(HttpMethod.GET, "/article/back/edit/*").hasAuthority("blog:article:update")
                 .requestMatchers(HttpMethod.POST, "/article").hasAuthority("system:article:add")
                 .requestMatchers(HttpMethod.POST, "/auth/login").permitAll()
                 .requestMatchers(HttpMethod.PUT, "/article")

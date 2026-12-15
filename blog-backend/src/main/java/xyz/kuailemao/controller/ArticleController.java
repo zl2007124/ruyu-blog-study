@@ -20,6 +20,7 @@ import xyz.kuailemao.domain.entity.Article;
 import xyz.kuailemao.domain.response.ResponseResult;
 import xyz.kuailemao.domain.vo.ArticleBackVO;
 import xyz.kuailemao.domain.vo.ArticleDetailVO;
+import xyz.kuailemao.domain.vo.ArticleEditVO;
 import xyz.kuailemao.service.ArticleService;
 
 /**
@@ -58,6 +59,14 @@ public class ArticleController {
     @GetMapping("/{id}")
     public ResponseResult<ArticleDetailVO> detail(@PathVariable Long id) {
         return articleService.getArticleDetail(id);
+    }
+
+    /** 后台编辑回显：权限由安全配置检查，作者归属由Service检查。 */
+    @GetMapping("/back/edit/{id}")
+    @AccessLimit(seconds = 60, maxCount = 30)
+    public ResponseResult<ArticleEditVO> getArticleForEdit(
+            @PathVariable("id") Long id) {
+        return articleService.getArticleForEdit(id);
     }
 
     /**
