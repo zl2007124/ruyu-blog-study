@@ -107,6 +107,11 @@ public class SecurityConfiguration {
                         "/auth/password/code",
                         "/auth/password/reset"
                 ).permitAll()
+                .requestMatchers(
+                        HttpMethod.POST,
+                        "/article/back/top",
+                        "/article/back/status"
+                ).hasAuthority("blog:article:update")
                 .anyRequest().denyAll());
 
 
@@ -130,7 +135,9 @@ public class SecurityConfiguration {
                                 "/auth/logout",
                                 "/user/auth/password",
                                 "/auth/password/code",
-                                "/auth/password/reset"
+                                "/auth/password/reset",
+                                "/article/back/top",
+                                "/article/back/status"
                         )
                 );
       // 每次请求都根据 token 认证，不依赖 Session 保存登录身份

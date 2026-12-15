@@ -1,9 +1,7 @@
 package xyz.kuailemao.service;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import xyz.kuailemao.domain.DTO.ArticleAddDTO;
-import xyz.kuailemao.domain.DTO.ArticleQueryDTO;
-import xyz.kuailemao.domain.DTO.ArticleUpdateDTO;
+import xyz.kuailemao.domain.DTO.*;
 import xyz.kuailemao.domain.entity.Article;
 import xyz.kuailemao.domain.response.ResponseResult;
 import xyz.kuailemao.domain.vo.ArticleBackVO;
@@ -45,6 +43,11 @@ public interface ArticleService {
 /*
 * 编辑文章回显*/
     ResponseResult<ArticleEditVO> getArticleForEdit(Long id);
+/*
+* 文章置顶*/
+    ResponseResult<Void> updateArticleTop(ArticleTopDTO articleTopDTO);
 
-
+    /*
+    * 文章状态修改*/
+    ResponseResult<Void> updateArticleStatus(ArticleStatusDTO articleStatusDTO);
 }

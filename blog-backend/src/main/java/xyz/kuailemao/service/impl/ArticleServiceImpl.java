@@ -10,9 +10,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
-import xyz.kuailemao.domain.DTO.ArticleAddDTO;
-import xyz.kuailemao.domain.DTO.ArticleQueryDTO;
-import xyz.kuailemao.domain.DTO.ArticleUpdateDTO;
+import xyz.kuailemao.domain.DTO.*;
 import xyz.kuailemao.domain.entity.Article;
 import xyz.kuailemao.domain.entity.ArticleTag;
 import xyz.kuailemao.domain.entity.Category;
@@ -195,6 +193,8 @@ public class ArticleServiceImpl implements ArticleService {
         {
             condition.like("article_title", keyword.trim());
         }
+        /*置顶*/
+        condition.orderByDesc("is_top");
         //按时间排序
         condition.orderByDesc("create_time");
         //创建时间相同按编号排序
@@ -278,6 +278,16 @@ public class ArticleServiceImpl implements ArticleService {
         // 编号必须是正数
         if (id == null || id <= 0) {
             return ResponseResult.failure("文章编号参数错误");
+        }
+        QueryWrapper<Article> visibleCondition = new QueryWrapper<>();
+        visibleCondition.select("id", "status");
+        visibleCondition.eq("id", id);
+
+        Article currentArticle = articleMapper.selectOne(visibleCondition);
+
+        if (currentArticle == null
+                || !Integer.valueOf(1).equals(currentArticle.getStatus())) {
+            return ResponseResult.failure("文章不存在或已下架");
         }
 
         // 每篇文章使用不同的缓存名称
@@ -506,6 +516,9 @@ public class ArticleServiceImpl implements ArticleService {
         update.set("article_title", article.getArticleTitle());
         update.set("article_content", article.getArticleContent());
         update.set("status", article.getStatus());
+        if (!Integer.valueOf(1).equals(articleUpdateDTO.getStatus())) {
+            update.set("is_top", 0);
+        }
         update.set("update_time", article.getUpdateTime());
 
         if (cover != null) {
@@ -623,6 +636,95 @@ public class ArticleServiceImpl implements ArticleService {
         vo.setArticleCoverUrl(coverUrl);
 
         return ResponseResult.success(vo);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public ResponseResult<Void> updateArticleTop(ArticleTopDTO articleTopDTO) {
+        Article article = getOwnArticleForChange(articleTopDTO.getId());
+        Integer isTop =  articleTopDTO.getIsTop();
+
+        if(Integer.valueOf(1).equals(isTop)
+            &&!Integer.valueOf(1).equals(article.getStatus())) {
+            throw new BusinessException("文章已下架，不能置顶");
+        }
+
+        if(isTop.equals(article.getIsTop())){
+            return ResponseResult.success();
+        }
+
+        UpdateWrapper<Article> update = new UpdateWrapper<>();
+        update.eq("id",article.getId());
+        update.eq("user_id",article.getUserId());
+
+        update.set("is_top",isTop);
+        update.set("update_time",new Date());
+        if (Integer.valueOf(1).equals(isTop)) {
+            update.eq("status", 1);
+        }
+        int rows = articleMapper.update(null,update);
+
+        if(rows !=1){
+            throw new BusinessException("文章状态已变化，请刷新后重试");
+        }
+
+        evictArticleCacheAfterCommit(article.getId());
+        return ResponseResult.success();
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public ResponseResult<Void> updateArticleStatus(ArticleStatusDTO dto) {
+        Article article = getOwnArticleForChange(dto.getId());
+        Integer status = dto.getStatus();
+
+        boolean sameStatus = status.equals(article.getStatus());
+        boolean publicStatus = Integer.valueOf(1).equals(status);
+        boolean alreadyNotTop = Integer.valueOf(0).equals(article.getIsTop());
+
+        if (sameStatus && (publicStatus || alreadyNotTop)) {
+            return ResponseResult.success();
+        }
+
+        UpdateWrapper<Article> update = new UpdateWrapper<>();
+        update.eq("id", article.getId());
+        update.eq("user_id", article.getUserId());
+
+        update.set("status", status);
+        update.set("update_time", new Date());
+
+        if (!publicStatus) {
+            update.set("is_top", 0);
+        }
+
+        int rows = articleMapper.update(null, update);
+
+        if (rows != 1) {
+            throw new BusinessException("文章状态已变化，请刷新后再试");
+        }
+
+        evictArticleCacheAfterCommit(article.getId());
+
+        return ResponseResult.success();
+    }
+    private Article getOwnArticleForChange(Long id) {
+        Long userId = securityUtils.getCurrentUserId();
+
+        if (userId == null) {
+            throw new BusinessException("请先登录");
+        }
+
+        if (id == null || id <= 0) {
+            throw new BusinessException("文章编号参数错误");
+        }
+
+        Article article = articleMapper.selectById(id);
+
+        if (article == null || !userId.equals(article.getUserId())) {
+            throw new BusinessException("文章不存在或无权操作");
+        }
+
+        return article;
     }
 
     private String getCoverUrl(String cover) {

@@ -13,9 +13,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import xyz.kuailemao.annotation.AccessLimit;
-import xyz.kuailemao.domain.DTO.ArticleAddDTO;
-import xyz.kuailemao.domain.DTO.ArticleQueryDTO;
-import xyz.kuailemao.domain.DTO.ArticleUpdateDTO;
+import xyz.kuailemao.domain.DTO.*;
 import xyz.kuailemao.domain.entity.Article;
 import xyz.kuailemao.domain.response.ResponseResult;
 import xyz.kuailemao.domain.vo.ArticleBackVO;
@@ -91,5 +89,23 @@ public class ArticleController {
     @DeleteMapping("/{id}")
     public ResponseResult<Void> delete(@PathVariable Long id) {
         return articleService.deleteArticle(id);
+    }
+  /*
+  * 文章置顶*/
+    @PostMapping("/back/top")
+    @AccessLimit(seconds = 60, maxCount = 30)
+    public ResponseResult<Void> updateTop(
+            @RequestBody @Valid ArticleTopDTO dto) {
+
+        return articleService.updateArticleTop(dto);
+    }
+    /*
+     * 修改文章状态*/
+    @PostMapping("/back/status")
+    @AccessLimit(seconds = 60, maxCount = 30)
+    public ResponseResult<Void> updateStatus(
+            @RequestBody @Valid ArticleStatusDTO dto) {
+
+        return articleService.updateArticleStatus(dto);
     }
 }
