@@ -3,6 +3,8 @@ package xyz.kuailemao.domain.DTO;
 import jakarta.validation.constraints.*;
 import lombok.Data;
 
+import java.util.List;
+
 @Data
 public class ArticleUpdateDTO {
 
@@ -22,4 +24,16 @@ public class ArticleUpdateDTO {
 
     // 不传表示保留原封面，空字符串表示清除
     private String articleCover;
+    /** 不传表示保留原分类 */
+    @Positive(message = "分类编号必须大于0")
+    private Long categoryId;
+
+    /** 不传表示保留原文章类型 */
+    @Min(value = 1, message = "文章类型不合法")
+    @Max(value = 3, message = "文章类型不合法")
+    private Integer articleType;
+
+    /** 不传表示保留原标签，空列表表示清空标签 */
+    @Size(max = 20, message = "最多选择20个标签")
+    private List<@NotNull @Positive Long> tagIds;
 }

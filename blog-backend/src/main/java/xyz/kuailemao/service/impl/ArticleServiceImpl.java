@@ -447,6 +447,37 @@ public class ArticleServiceImpl implements ArticleService {
         if (!userId.equals(article.getUserId())) {
             return ResponseResult.failure("无权限修改");
         }
+        Long categoryId = articleUpdateDTO.getCategoryId();
+
+        if (categoryId != null) {
+            Category category = categoryMapper.selectById(categoryId);
+
+            if (category == null) {
+                throw new BusinessException("分类不存在或已删除");
+            }
+        }
+        List<Long> tagIds = articleUpdateDTO.getTagIds();
+        Set<Long> checkedTagIds = new HashSet<>();
+
+        if (tagIds != null) {
+            for (Long tagId : tagIds) {
+                if (tagId == null || tagId <= 0) {
+                    throw new BusinessException("标签编号不合法");
+                }
+
+                boolean firstAppearance = checkedTagIds.add(tagId);
+
+                if (!firstAppearance) {
+                    throw new BusinessException("标签不能重复");
+                }
+
+                Tag tag = tagMapper.selectById(tagId);
+
+                if (tag == null) {
+                    throw new BusinessException("标签不存在或已删除");
+                }
+            }
+        }
         String cover = articleUpdateDTO.getArticleCover();
          // 传了这个字段，才处理封面
         if (cover != null) {
