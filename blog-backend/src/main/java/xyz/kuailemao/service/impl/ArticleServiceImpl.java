@@ -7,11 +7,13 @@ import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import xyz.kuailemao.domain.DTO.ArticleAddDTO;
+import xyz.kuailemao.domain.DTO.ArticleQueryDTO;
 import xyz.kuailemao.domain.DTO.ArticleUpdateDTO;
 import xyz.kuailemao.domain.entity.Article;
 import xyz.kuailemao.domain.entity.ArticleTag;
 import xyz.kuailemao.domain.entity.Category;
 import xyz.kuailemao.domain.response.ResponseResult;
+import xyz.kuailemao.domain.vo.ArticleBackVO;
 import xyz.kuailemao.domain.vo.ArticleDetailVO;
 import xyz.kuailemao.domain.vo.ArticleListVO;
 import xyz.kuailemao.exceptions.BusinessException;
@@ -50,6 +52,117 @@ public class ArticleServiceImpl implements ArticleService {
 
     @Resource
     private FileService fileService;
+
+    @Override
+    public ResponseResult<Page<ArticleBackVO>> listBackArticle(ArticleQueryDTO dto) {
+        Page<Article> articlePage = queryBackArticlePage(dto);
+        Page<ArticleBackVO> result = convertBackArticlePage(articlePage);
+        return ResponseResult.success(result);
+    }
+
+    private Page<Article> queryBackArticlePage(ArticleQueryDTO dto) {
+        Integer page = dto.getPage();
+        Integer pageSize = dto.getPageSize();
+        String keyword = dto.getKeyword();
+        Long categoryId = dto.getCategoryId();
+        Integer status = dto.getStatus();
+
+        Page<Article> articlePage = new Page<>(page, pageSize);
+
+        QueryWrapper<Article> condition = new QueryWrapper<>();
+
+        condition.select(
+                "id", "user_id", "article_title", "article_cover",
+                "category_id", "article_type", "is_top", "status",
+                "visit_count", "create_time", "update_time"
+        );
+
+        if (keyword != null && !keyword.trim().isEmpty()) {
+            condition.like("article_title", keyword.trim());
+        }
+
+        if (categoryId != null) {
+            condition.eq("category_id", categoryId);
+        }
+
+        if (status != null) {
+            condition.eq("status", status);
+        }
+
+        condition.orderByDesc("create_time");
+        condition.orderByDesc("id");
+
+        articleMapper.selectPage(articlePage, condition);
+
+        return articlePage;
+    }
+    private Page<ArticleBackVO> convertBackArticlePage(
+            Page<Article> articlePage) {
+
+        List<ArticleBackVO> records = new ArrayList<>();
+        Map<Long, String> categoryNames = new HashMap<>();
+
+        for (Article article : articlePage.getRecords()) {
+            ArticleBackVO vo = new ArticleBackVO();
+
+            vo.setId(article.getId());
+            vo.setUserId(article.getUserId());
+            vo.setArticleTitle(article.getArticleTitle());
+            vo.setCategoryId(article.getCategoryId());
+            vo.setArticleType(article.getArticleType());
+            vo.setIsTop(article.getIsTop());
+            vo.setStatus(article.getStatus());
+            vo.setCreateTime(article.getCreateTime());
+            vo.setUpdateTime(article.getUpdateTime());
+
+            String cover = article.getArticleCover();
+            String coverUrl = getCoverUrl(cover);
+            vo.setArticleCover(coverUrl);
+
+            Long categoryId = article.getCategoryId();
+            String categoryName = "未分类";
+
+            if (categoryId != null) {
+                if (!categoryNames.containsKey(categoryId)) {
+                    Category category = categoryMapper.selectById(categoryId);
+
+                    String name = "未分类";
+                    if (category != null) {
+                        name = category.getCategoryName();
+                    }
+
+                    categoryNames.put(categoryId, name);
+                }
+
+                categoryName = categoryNames.get(categoryId);
+            }
+
+            vo.setCategoryName(categoryName);
+
+            String visitKey = "blog:article:visit:" + article.getId();
+            Long visitCount = redisCache.get(visitKey, Long.class);
+
+            if (visitCount == null) {
+                visitCount = article.getVisitCount();
+            }
+            if (visitCount == null) {
+                visitCount = 0L;
+            }
+
+            vo.setVisitCount(visitCount);
+
+            records.add(vo);
+        }
+
+        Page<ArticleBackVO> result = new Page<>(
+                articlePage.getCurrent(),
+                articlePage.getSize(),
+                articlePage.getTotal()
+        );
+
+        result.setRecords(records);
+        return result;
+    }
     @Override
     public ResponseResult<?> listArticle(Integer page, Integer pageSize, Long categoryId, String keyword) {
        if(page==null||page<1)

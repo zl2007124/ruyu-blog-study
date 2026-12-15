@@ -84,6 +84,7 @@ public class SecurityConfiguration {
                         "/article/archive", "/article/related/*/*").permitAll()
                 .requestMatchers(HttpMethod.GET, "/article/list").permitAll()
                 .requestMatchers(HttpMethod.GET, "/article/{id}").permitAll()
+                .requestMatchers(HttpMethod.POST, "/article/back/list").hasAuthority("blog:article:list")
                 .requestMatchers(HttpMethod.POST, "/article").hasAuthority("system:article:add")
                 .requestMatchers(HttpMethod.POST, "/auth/login").permitAll()
                 .requestMatchers(HttpMethod.PUT, "/article")
@@ -117,6 +118,7 @@ public class SecurityConfiguration {
                                 "/tag/back/**",
                                 "/article",
                                 "/article/*",
+                                "/article/back/list",
                                 "/auth/login",
                                 "/comment",
                                 "/file/upload",

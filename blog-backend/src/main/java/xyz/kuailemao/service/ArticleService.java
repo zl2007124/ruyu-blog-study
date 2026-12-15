@@ -1,9 +1,12 @@
 package xyz.kuailemao.service;
 
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import xyz.kuailemao.domain.DTO.ArticleAddDTO;
+import xyz.kuailemao.domain.DTO.ArticleQueryDTO;
 import xyz.kuailemao.domain.DTO.ArticleUpdateDTO;
 import xyz.kuailemao.domain.entity.Article;
 import xyz.kuailemao.domain.response.ResponseResult;
+import xyz.kuailemao.domain.vo.ArticleBackVO;
 import xyz.kuailemao.domain.vo.ArticleDetailVO;
 
 /**
@@ -15,6 +18,9 @@ public interface ArticleService {
      * 分页查询文章列表（Day 3 实现 MyBatis-Plus 分页）
      */
     ResponseResult<?> listArticle(Integer page, Integer pageSize, Long categoryId, String keyword);
+
+    /** 后台文章分页查询。 */
+    ResponseResult<Page<ArticleBackVO>> listBackArticle(ArticleQueryDTO dto);
 
     /**
      * 查询文章详情（Day 11 实现：加 Redis 缓存 + 防穿透）

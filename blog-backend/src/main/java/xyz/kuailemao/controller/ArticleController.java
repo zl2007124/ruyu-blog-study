@@ -1,5 +1,6 @@
 package xyz.kuailemao.controller;
 
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import jakarta.annotation.Resource;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -13,9 +14,11 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import xyz.kuailemao.annotation.AccessLimit;
 import xyz.kuailemao.domain.DTO.ArticleAddDTO;
+import xyz.kuailemao.domain.DTO.ArticleQueryDTO;
 import xyz.kuailemao.domain.DTO.ArticleUpdateDTO;
 import xyz.kuailemao.domain.entity.Article;
 import xyz.kuailemao.domain.response.ResponseResult;
+import xyz.kuailemao.domain.vo.ArticleBackVO;
 import xyz.kuailemao.domain.vo.ArticleDetailVO;
 import xyz.kuailemao.service.ArticleService;
 
@@ -28,6 +31,15 @@ public class ArticleController {
 
     @Resource
     private ArticleService articleService;
+
+    /** 后台文章列表：查询条件与公开列表独立。 */
+    @PostMapping("/back/list")
+    @AccessLimit(seconds = 60, maxCount = 30)
+    public ResponseResult<Page<ArticleBackVO>> listBack(
+            @RequestBody @Valid ArticleQueryDTO dto) {
+        return articleService.listBackArticle(dto);
+    }
+
     /**
      * 分页查询文章列表
      */
