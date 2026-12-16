@@ -4,27 +4,33 @@ import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import jakarta.annotation.Resource;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.amqp.AmqpException;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import xyz.kuailemao.config.RabbitConfig;
 import xyz.kuailemao.domain.DTO.CommentAddDTO;
 import xyz.kuailemao.domain.DTO.CommentAuditDTO;
+import xyz.kuailemao.domain.DTO.CommentQueryDTO;
 import xyz.kuailemao.domain.entity.Article;
 import xyz.kuailemao.domain.entity.Comment;
 import xyz.kuailemao.domain.entity.User;
 import xyz.kuailemao.domain.response.ResponseResult;
+import xyz.kuailemao.domain.vo.CommentBackVO;
 import xyz.kuailemao.domain.vo.CommentListVO;
+import xyz.kuailemao.domain.vo.CommentReplyVO;
 import xyz.kuailemao.exceptions.BusinessException;
 import xyz.kuailemao.mapper.ArticleMapper;
 import xyz.kuailemao.mapper.CommentMapper;
 import xyz.kuailemao.mapper.UserMapper;
 import xyz.kuailemao.service.CommentService;
+import xyz.kuailemao.service.FileService;
 import xyz.kuailemao.utils.SecurityUtils;
 
-import java.util.ArrayList;
-import java.util.Date;
-import java.util.List;
+import java.util.*;
 
 /**
  * 评论服务实现（Day 12 实现）。
@@ -35,6 +41,7 @@ import java.util.List;
  * 3. 消费者（EmailQueueListener）收到消息后发邮件通知作者
  * 这样发邮件（慢操作）不阻塞评论接口（快操作），实现解耦。
  */
+@Slf4j
 @Service
 public class CommentServiceImpl implements CommentService {
 
@@ -48,6 +55,8 @@ public class CommentServiceImpl implements CommentService {
     private RabbitTemplate rabbitTemplate;
     @Resource
     private UserMapper userMapper;
+    @Resource
+    private FileService fileService;
 
     private void checkCommentCanBeApproved(Comment comment) {
         if (!Integer.valueOf(1).equals(comment.getType())
@@ -117,6 +126,336 @@ public class CommentServiceImpl implements CommentService {
         }
     }
 
+    /**
+     * 按后台筛选条件查询评论分页。
+     * dto 的参数校验由后续接口入口完成。
+     */
+    private Page<Comment> queryBackCommentPage(CommentQueryDTO dto) {
+        QueryWrapper<Comment> condition = new QueryWrapper<>();
+
+        // 本课只管理文章评论
+        condition.eq("type", 1);
+
+        Long articleId = dto.getArticleId();
+        if (articleId != null) {
+            condition.eq("type_id", articleId);
+        }
+
+        Integer isCheck = dto.getIsCheck();
+        if (isCheck != null) {
+            condition.eq("is_check", isCheck);
+        }
+
+        String keyword = dto.getKeyword();
+        if (keyword != null) {
+            keyword = keyword.trim();
+
+            if (!keyword.isEmpty()) {
+                condition.like("comment_content", keyword);
+            }
+        }
+
+        condition.orderByDesc("create_time");
+        condition.orderByDesc("id");
+
+        Page<Comment> commentPage = new Page<>(
+                dto.getPage(),
+                dto.getPageSize()
+        );
+
+        return commentMapper.selectPage(commentPage, condition);
+    }
+    /**
+     * 仅在事务内调用：事务提交成功后投递评论通知。
+     */
+    private void sendCommentNoticeAfterCommit(Long commentId) {
+        TransactionSynchronization callback =
+                new TransactionSynchronization() {
+                    @Override
+                    public void afterCommit() {
+                        String message = String.valueOf(commentId);
+
+                        try {
+                            rabbitTemplate.convertAndSend(
+                                    RabbitConfig.COMMENT_QUEUE,
+                                    message
+                            );
+                        } catch (AmqpException e) {
+                            log.error(
+                                    "评论{}审核已提交，但通知投递失败，异常类型：{}",
+                                    commentId,
+                                    e.getClass().getSimpleName()
+                            );
+                        }
+                    }
+                };
+
+        TransactionSynchronizationManager.registerSynchronization(
+                callback
+        );
+    }
+    private User getCommentDisplayUser(
+            Long userId,
+            Map<Long, User> userCache) {
+
+        if (userId == null) {
+            return null;
+        }
+
+        if (userCache.containsKey(userId)) {
+            return userCache.get(userId);
+        }
+
+        QueryWrapper<User> condition = new QueryWrapper<>();
+        condition.select("id", "nickname", "avatar");
+        condition.eq("id", userId);
+        condition.eq("is_deleted", 0);
+
+        User user = userMapper.selectOne(condition);
+
+        userCache.put(userId, user);
+        return user;
+    }
+    private String getCommentNickname(Long userId, Map<Long, String> nicknameCache) {
+
+        if (userId == null) {
+            return "用户已注销";
+        }
+
+        if (nicknameCache.containsKey(userId)) {
+            return nicknameCache.get(userId);
+        }
+
+        QueryWrapper<User> condition = new QueryWrapper<>();
+        condition.select("id", "nickname");
+        condition.eq("id", userId);
+        condition.eq("is_deleted", 0);
+
+        User user = userMapper.selectOne(condition);
+
+        String nickname = "用户已注销";
+        if (user != null) {
+            nickname = user.getNickname();
+
+            if (nickname == null || nickname.isBlank()) {
+                nickname = "用户";
+            }
+        }
+
+        nicknameCache.put(userId, nickname);
+        return nickname;
+    }
+    private Page<CommentReplyVO> convertReplyCommentPage(
+            Page<Comment> commentPage) {
+
+        Page<CommentReplyVO> resultPage = new Page<>(
+                commentPage.getCurrent(),
+                commentPage.getSize(),
+                commentPage.getTotal()
+        );
+
+        Map<Long, User> userCache = new HashMap<>();
+        List<CommentReplyVO> voList = new ArrayList<>();
+
+        for (Comment comment : commentPage.getRecords()) {
+            CommentReplyVO vo = new CommentReplyVO();
+
+            vo.setId(comment.getId());
+            vo.setArticleId(comment.getTypeId());
+            vo.setParentId(comment.getParentId());
+            vo.setReplyId(comment.getReplyId());
+            vo.setCommentUserId(comment.getCommentUserId());
+            vo.setReplyUserId(comment.getReplyUserId());
+            vo.setCommentContent(comment.getCommentContent());
+            vo.setCreateTime(comment.getCreateTime());
+
+            vo.setNickname("用户已注销");
+            vo.setAvatar("");
+
+            User user = getCommentDisplayUser(
+                    comment.getCommentUserId(),
+                    userCache
+            );
+
+            if (user != null) {
+                String nickname = user.getNickname();
+                if (nickname == null || nickname.isBlank()) {
+                    nickname = "用户";
+                }
+                vo.setNickname(nickname);
+
+                String avatar = user.getAvatar();
+                if (avatar != null && !avatar.isBlank()) {
+                    if (!avatar.startsWith("http://")
+                            && !avatar.startsWith("https://")) {
+                        avatar = fileService.createPreviewUrl(avatar);
+                    }
+                    vo.setAvatar(avatar);
+                }
+            }
+
+            vo.setReplyNickname("");
+
+            if (comment.getReplyUserId() != null) {
+                String replyNickname = "用户已注销";
+
+                User replyUser = getCommentDisplayUser(
+                        comment.getReplyUserId(),
+                        userCache
+                );
+
+                if (replyUser != null) {
+                    replyNickname = replyUser.getNickname();
+
+                    if (replyNickname == null || replyNickname.isBlank()) {
+                        replyNickname = "用户";
+                    }
+                }
+
+                vo.setReplyNickname(replyNickname);
+            }
+
+            voList.add(vo);
+        }
+
+        resultPage.setRecords(voList);
+        return resultPage;
+    }
+    private Page<Comment> queryReplyCommentPage(
+            Long articleId,
+            Long parentId,
+            Integer page,
+            Integer pageSize) {
+
+        if (articleId == null || articleId <= 0) {
+            throw new BusinessException("文章编号参数错误");
+        }
+
+        if (parentId == null || parentId <= 0) {
+            throw new BusinessException("顶级评论编号参数错误");
+        }
+
+        if (page == null || page < 1) {
+            throw new BusinessException("页码必须大于等于1");
+        }
+
+        if (pageSize == null || pageSize < 1 || pageSize > 100) {
+            throw new BusinessException("每页数量必须在1到100之间");
+        }
+
+        // 只检查文章是否公开，不需要查询正文
+        QueryWrapper<Article> articleCondition = new QueryWrapper<>();
+        articleCondition.select("id", "status");
+        articleCondition.eq("id", articleId);
+
+        Article article = articleMapper.selectOne(articleCondition);
+
+        if (article == null
+                || !Integer.valueOf(1).equals(article.getStatus())) {
+            throw new BusinessException("文章不存在或不是公开状态");
+        }
+
+        Comment parentComment = commentMapper.selectById(parentId);
+
+        if (parentComment == null
+                || !Integer.valueOf(1).equals(parentComment.getType())
+                || !articleId.equals(parentComment.getTypeId())
+                || !Integer.valueOf(1).equals(parentComment.getIsCheck())
+                || parentComment.getParentId() != null) {
+            throw new BusinessException("顶级评论不存在或不可查看");
+        }
+
+        QueryWrapper<Comment> condition = new QueryWrapper<>();
+        condition.eq("type", 1);
+        condition.eq("type_id", articleId);
+        condition.eq("parent_id", parentId);
+        condition.eq("is_check", 1);
+        condition.orderByAsc("create_time");
+        condition.orderByAsc("id");
+
+        Page<Comment> commentPage = new Page<>(page, pageSize);
+
+        return commentMapper.selectPage(commentPage, condition);
+    }
+    /**
+     * 将Comment对象转换为CommentBackVO对象
+     */
+    private Page<CommentBackVO> convertBackCommentPage(Page<Comment> commentPage) {
+
+        Page<CommentBackVO> resultPage = new Page<>(
+                commentPage.getCurrent(),
+                commentPage.getSize(),
+                commentPage.getTotal()
+        );
+
+        Map<Long, String> articleTitles = new HashMap<>();
+        Map<Long, String> nicknameCache = new HashMap<>();
+        List<CommentBackVO> voList = new ArrayList<>();
+
+        for (Comment comment : commentPage.getRecords()) {
+            CommentBackVO vo = new CommentBackVO();
+
+            vo.setId(comment.getId());
+            vo.setArticleId(comment.getTypeId());
+            vo.setParentId(comment.getParentId());
+            vo.setReplyId(comment.getReplyId());
+            vo.setCommentUserId(comment.getCommentUserId());
+            vo.setReplyUserId(comment.getReplyUserId());
+            vo.setCommentContent(comment.getCommentContent());
+            vo.setIsCheck(comment.getIsCheck());
+            vo.setCreateTime(comment.getCreateTime());
+            vo.setUpdateTime(comment.getUpdateTime());
+
+            Long articleId = comment.getTypeId();
+            String articleTitle = "文章已删除";
+
+            if (articleId != null) {
+                if (!articleTitles.containsKey(articleId)) {
+                    QueryWrapper<Article> condition = new QueryWrapper<>();
+                    condition.select("id", "article_title");
+                    condition.eq("id", articleId);
+
+                    Article article = articleMapper.selectOne(condition);
+
+                    if (article != null) {
+                        articleTitle = article.getArticleTitle();
+
+                        if (articleTitle == null || articleTitle.isBlank()) {
+                            articleTitle = "未命名文章";
+                        }
+                    }
+
+                    articleTitles.put(articleId, articleTitle);
+                }
+
+                articleTitle = articleTitles.get(articleId);
+            }
+
+            vo.setArticleTitle(articleTitle);
+
+            String nickname = getCommentNickname(
+                    comment.getCommentUserId(),
+                    nicknameCache
+            );
+            vo.setNickname(nickname);
+
+            // 顶级评论没有被回复人
+            vo.setReplyNickname("");
+
+            if (comment.getReplyUserId() != null) {
+                String replyNickname = getCommentNickname(
+                        comment.getReplyUserId(),
+                        nicknameCache
+                );
+                vo.setReplyNickname(replyNickname);
+            }
+
+            voList.add(vo);
+        }
+
+        resultPage.setRecords(voList);
+        return resultPage;
+    }
     @Override
     public ResponseResult<Void> addComment(CommentAddDTO commentAddDTO) {
        //检查用户是否登录
@@ -273,6 +612,26 @@ public class CommentServiceImpl implements CommentService {
     }
 
     @Override
+    public ResponseResult<Page<CommentReplyVO>> listReplyComment(
+            Long articleId,
+            Long parentId,
+            Integer page,
+            Integer pageSize) {
+
+        Page<Comment> commentPage = queryReplyCommentPage(
+                articleId,
+                parentId,
+                page,
+                pageSize
+        );
+
+        Page<CommentReplyVO> resultPage =
+                convertReplyCommentPage(commentPage);
+
+        return ResponseResult.success(resultPage);
+    }
+
+    @Override
     @Transactional(rollbackFor = Exception.class)
     public ResponseResult<Void> auditComment(CommentAuditDTO dto) {
         Long userId = securityUtils.getCurrentUserId();
@@ -315,6 +674,28 @@ public class CommentServiceImpl implements CommentService {
         if (rows != 1) {
             throw new BusinessException("评论状态已变化，请刷新后重试");
         }
+        if (Integer.valueOf(0).equals(oldStatus)
+                && Integer.valueOf(1).equals(targetStatus)) {
+            sendCommentNoticeAfterCommit(comment.getId());
+        }
         return ResponseResult.success();
+    }
+
+    @Override
+    public ResponseResult<Page<CommentBackVO>> listBackComment(CommentQueryDTO dto) {
+        Long userId = securityUtils.getCurrentUserId();
+        if (userId == null) {
+            throw new BusinessException("用户未登录");
+        }
+        if(dto == null)
+        {
+            throw new BusinessException("参数错误");
+        }
+        Page<Comment> commentPage = queryBackCommentPage(dto);
+
+        Page<CommentBackVO> resultPage = convertBackCommentPage(commentPage);
+
+        return ResponseResult.success(resultPage);
+
     }
 }

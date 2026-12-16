@@ -113,6 +113,9 @@ public class SecurityConfiguration {
                         "/article/back/top",
                         "/article/back/status"
                 ).hasAuthority("blog:article:update")
+                .requestMatchers(HttpMethod.POST, "/comment/back/list")
+                .hasAuthority("blog:comment:list")
+                .requestMatchers(HttpMethod.GET, "/comment/reply/list").permitAll()
                 .anyRequest().denyAll());
 
 
@@ -139,7 +142,8 @@ public class SecurityConfiguration {
                                 "/auth/password/reset",
                                 "/article/back/top",
                                 "/article/back/status",
-                                "/comment/back/audit"
+                                "/comment/back/audit",
+                                "/comment/back/list"
                         )
                 );
       // 每次请求都根据 token 认证，不依赖 Session 保存登录身份

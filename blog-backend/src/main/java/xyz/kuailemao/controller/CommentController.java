@@ -1,5 +1,6 @@
 package xyz.kuailemao.controller;
 
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import jakarta.annotation.Resource;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -11,8 +12,11 @@ import org.springframework.web.bind.annotation.RestController;
 import xyz.kuailemao.annotation.AccessLimit;
 import xyz.kuailemao.domain.DTO.CommentAddDTO;
 import xyz.kuailemao.domain.DTO.CommentAuditDTO;
+import xyz.kuailemao.domain.DTO.CommentQueryDTO;
 import xyz.kuailemao.domain.entity.Comment;
 import xyz.kuailemao.domain.response.ResponseResult;
+import xyz.kuailemao.domain.vo.CommentBackVO;
+import xyz.kuailemao.domain.vo.CommentReplyVO;
 import xyz.kuailemao.mapper.CommentMapper;
 import xyz.kuailemao.service.CommentService;
 
@@ -53,5 +57,31 @@ public class CommentController {
     public ResponseResult<Void> audit(
             @RequestBody @Valid CommentAuditDTO dto){
         return commentService.auditComment(dto);
+    }
+    /*
+    * 后台评论分页查询*/
+    @PostMapping("/back/list")
+    @AccessLimit(seconds = 60,maxCount = 30)
+    public ResponseResult<Page<CommentBackVO>> listBack(@RequestBody @Valid CommentQueryDTO dto){
+        return commentService.listBackComment(dto);
+    };
+    /**
+     * 公开查询楼内回复。
+     */
+    @GetMapping("/reply/list")
+    @AccessLimit(seconds = 60, maxCount = 30)
+    public ResponseResult<Page<CommentReplyVO>> listReply(
+            @RequestParam("articleId") Long articleId,
+            @RequestParam("parentId") Long parentId,
+            @RequestParam(value = "page", defaultValue = "1") Integer page,
+            @RequestParam(value = "pageSize", defaultValue = "10")
+            Integer pageSize) {
+
+        return commentService.listReplyComment(
+                articleId,
+                parentId,
+                page,
+                pageSize
+        );
     }
 }
