@@ -94,6 +94,7 @@ public class SecurityConfiguration {
                 .hasAuthority("blog:article:delete")
                 .requestMatchers(HttpMethod.POST, "/comment").authenticated()
                 .requestMatchers(HttpMethod.GET, "/comment/list").permitAll()
+                .requestMatchers(HttpMethod.POST, "/comment/back/audit").hasAuthority("blog:comment:audit")
                 .requestMatchers(HttpMethod.POST, "/file/upload").authenticated()
                 .requestMatchers(HttpMethod.GET, "/user/auth/info").authenticated()
                 .requestMatchers(HttpMethod.POST, "/user/auth/update").authenticated()
@@ -137,7 +138,8 @@ public class SecurityConfiguration {
                                 "/auth/password/code",
                                 "/auth/password/reset",
                                 "/article/back/top",
-                                "/article/back/status"
+                                "/article/back/status",
+                                "/comment/back/audit"
                         )
                 );
       // 每次请求都根据 token 认证，不依赖 Session 保存登录身份

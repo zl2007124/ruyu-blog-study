@@ -1,6 +1,7 @@
 package xyz.kuailemao.service;
 
 import xyz.kuailemao.domain.DTO.CommentAddDTO;
+import xyz.kuailemao.domain.DTO.CommentAuditDTO;
 import xyz.kuailemao.domain.entity.Comment;
 import xyz.kuailemao.domain.response.ResponseResult;
 
@@ -19,4 +20,13 @@ public interface CommentService {
      * 查询某文章的评论列表
      */
     ResponseResult<?> listComment(Long articleId, Integer page, Integer pageSize);
+
+
+    /*
+     * 审核评论
+     */
+
+    ResponseResult<Void> auditComment(CommentAuditDTO dto);
+
+
 }

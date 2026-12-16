@@ -8,7 +8,9 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import xyz.kuailemao.annotation.AccessLimit;
 import xyz.kuailemao.domain.DTO.CommentAddDTO;
+import xyz.kuailemao.domain.DTO.CommentAuditDTO;
 import xyz.kuailemao.domain.entity.Comment;
 import xyz.kuailemao.domain.response.ResponseResult;
 import xyz.kuailemao.mapper.CommentMapper;
@@ -42,5 +44,14 @@ public class CommentController {
                                   @RequestParam(defaultValue = "1") Integer page,
                                   @RequestParam(defaultValue = "10") Integer pageSize) {
         return commentService.listComment(articleId, page, pageSize);
+    }
+    /*
+    * 修改评论审核状态*/
+
+    @PostMapping("/back/audit")
+    @AccessLimit(seconds=60,maxCount = 30)
+    public ResponseResult<Void> audit(
+            @RequestBody @Valid CommentAuditDTO dto){
+        return commentService.auditComment(dto);
     }
 }
