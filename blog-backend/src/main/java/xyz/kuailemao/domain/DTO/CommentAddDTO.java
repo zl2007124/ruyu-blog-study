@@ -16,4 +16,8 @@ public class CommentAddDTO {
     @NotBlank(message = "评论内容不能为空")
     @Size(max = 500 , message = "评论不能超过500个字符")
     private String content;
+    // 不传表示发表顶级评论；传入表示回复这条评论
+    @Positive(message = "被回复评论编号必须为正整数")
+    private Long replyId;
+
 }

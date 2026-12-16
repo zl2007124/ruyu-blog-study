@@ -82,10 +82,7 @@ public class ArticleServiceImpl implements ArticleService {
                 "visit_count", "create_time", "update_time"
         );
 
-        if (keyword != null && !keyword.trim().isEmpty()) {
-            condition.like("article_title", keyword.trim());
-        }
-
+        applyArticleKeyword(condition, keyword);
         if (categoryId != null) {
             condition.eq("category_id", categoryId);
         }
@@ -168,6 +165,24 @@ public class ArticleServiceImpl implements ArticleService {
         result.setRecords(records);
         return result;
     }
+
+    private void applyArticleKeyword(QueryWrapper<Article> condition,String keyword)
+    {
+        if(keyword==null)
+            return;
+        String searchKeyword = keyword.trim();
+        if(searchKeyword.isEmpty())
+            return;
+        if(searchKeyword.length()>50)
+            throw new BusinessException("关键词长度不能超过50");
+        String keywordPattern = "%" + searchKeyword + "%";
+        condition.apply(
+                "(article_title LIKE {0} OR article_content LIKE {1})",
+                keywordPattern,
+                keywordPattern
+        );
+    }
+
     @Override
     public ResponseResult<?> listArticle(Integer page, Integer pageSize, Long categoryId, String keyword, Long tagId) {
        if(page==null||page<1)
@@ -194,7 +209,7 @@ public class ArticleServiceImpl implements ArticleService {
         //如果传了关键词，按关键词进行模糊搜索
         if(keyword !=null&&!keyword.trim().isEmpty())
         {
-            condition.like("article_title", keyword.trim());
+            applyArticleKeyword(condition, keyword);
         }
         if (tagId != null) {
             // 标签参数单独绑定；只检查是否存在关联，不展开关联行，避免文章重复。
