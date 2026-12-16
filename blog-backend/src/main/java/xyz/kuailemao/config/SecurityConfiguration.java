@@ -93,6 +93,7 @@ public class SecurityConfiguration {
                 .requestMatchers(HttpMethod.DELETE, "/article/{id}")
                 .hasAuthority("blog:article:delete")
                 .requestMatchers(HttpMethod.POST, "/comment").authenticated()
+                .requestMatchers(HttpMethod.DELETE, "/comment/own/*").authenticated()
                 .requestMatchers(HttpMethod.GET, "/comment/list").permitAll()
                 .requestMatchers(HttpMethod.POST, "/comment/back/audit").hasAuthority("blog:comment:audit")
                 .requestMatchers(HttpMethod.POST, "/file/upload").authenticated()
@@ -131,6 +132,7 @@ public class SecurityConfiguration {
                                 "/article/back/list",
                                 "/auth/login",
                                 "/comment",
+                                "/comment/own/*",
                                 "/file/upload",
                                 "/user/auth/update",
                                 "/user/auth/avatar",

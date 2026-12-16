@@ -601,14 +601,53 @@ public class CommentServiceImpl implements CommentService {
                     nickname = "用户";
                 }
                 vo.setNickname(nickname);
-                if(user.getAvatar() != null) {
-                    vo.setAvatar(user.getAvatar());
+                String avatar = user.getAvatar();
+                if (avatar != null && !avatar.isBlank()) {
+                    if (!avatar.startsWith("http://")
+                            && !avatar.startsWith("https://")) {
+                        avatar = fileService.createPreviewUrl(avatar);
+                    }
+                    vo.setAvatar(avatar);
                 }
             }
             voList.add(vo);
         }
         resultPage.setRecords(voList);
         return ResponseResult.success(resultPage);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public ResponseResult<Void> deleteOwnComment(Long id) {
+        Long userId = securityUtils.getCurrentUserId();
+        if (userId == null) {
+            throw new BusinessException("请先登录");
+        }
+        if (id == null || id <= 0) {
+            throw new BusinessException("评论编号参数错误");
+        }
+
+        Comment comment = commentMapper.selectById(id);
+        if (comment == null
+                || !Integer.valueOf(1).equals(comment.getType())
+                || !userId.equals(comment.getCommentUserId())) {
+            throw new BusinessException("评论不存在或无权删除");
+        }
+
+        // 只删除指定评论，保留其他人的回复及原有回复关系。
+        UpdateWrapper<Comment> update = new UpdateWrapper<>();
+        update.eq("id", id);
+        update.eq("type", 1);
+        update.eq("comment_user_id", userId);
+        update.eq("is_deleted", 0);
+        update.set("is_deleted", 1);
+        update.set("update_time", new Date());
+
+        int rows = commentMapper.update(null, update);
+        if (rows != 1) {
+            throw new BusinessException("评论状态已变化，请刷新后重试");
+        }
+        return ResponseResult.success();
     }
 
     @Override

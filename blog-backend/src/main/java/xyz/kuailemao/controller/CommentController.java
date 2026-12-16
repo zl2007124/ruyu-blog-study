@@ -3,7 +3,9 @@ package xyz.kuailemao.controller;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import jakarta.annotation.Resource;
 import jakarta.validation.Valid;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -38,6 +40,13 @@ public class CommentController {
     @PostMapping
     public ResponseResult<Void> add(@RequestBody @Valid CommentAddDTO commentAddDTO) {
         return commentService.addComment(commentAddDTO);
+    }
+
+    /** 当前用户删除自己的评论，包括待审核评论。 */
+    @DeleteMapping("/own/{id}")
+    @AccessLimit(seconds = 60, maxCount = 30)
+    public ResponseResult<Void> deleteOwn(@PathVariable("id") Long id) {
+        return commentService.deleteOwnComment(id);
     }
 
     /**

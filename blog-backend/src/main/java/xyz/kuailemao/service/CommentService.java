@@ -20,6 +20,9 @@ public interface CommentService {
      */
     ResponseResult<Void> addComment(CommentAddDTO commentAddDTO);
 
+    /** 当前用户逻辑删除自己发表的文章评论。 */
+    ResponseResult<Void> deleteOwnComment(Long id);
+
     /**
      * 查询某文章的评论列表
      */
