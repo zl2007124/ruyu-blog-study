@@ -31,17 +31,17 @@ public class LikeServiceImpl implements LikeService {
             throw new BusinessException("文章编号参数错误");
         }
         Long userId = securityUtils.getCurrentUserId();
-        if(userId == null)
+        if (userId == null)
             return ResponseResult.failure("用户未登录");
         Article article = articleMapper.selectById(articleId);
-        if(article == null || !Integer.valueOf(1).equals(article.getStatus())||Integer.valueOf(1).equals(article.getIsDeleted()))
+        if (article == null || !Integer.valueOf(1).equals(article.getStatus()) || Integer.valueOf(1).equals(article.getIsDeleted()))
             return ResponseResult.failure("文章不存在");
         QueryWrapper<Like> queryWrapper = new QueryWrapper<>();
         queryWrapper.eq("user_id", userId);
         queryWrapper.eq("type_id", articleId);
         queryWrapper.eq("type", 1);
         Like like = likeMapper.selectOne(queryWrapper);
-        if(like!=null)
+        if (like != null)
             return ResponseResult.success();
         Like newLike = new Like();
         Date date = new Date();
@@ -65,6 +65,43 @@ public class LikeServiceImpl implements LikeService {
             throw new BusinessException("点赞失败");
         }
         return ResponseResult.success();
+
+    }
+
+    @Override
+    public ResponseResult<Void> cancelLikeArticle(Long articleId) {
+        if (articleId == null || articleId <= 0)
+            throw new BusinessException("文章编号参数错误");
+        Long userId = securityUtils.getCurrentUserId();
+        if (userId == null)
+            return ResponseResult.failure("用户未登录");
+        QueryWrapper<Like> queryWrapper = new QueryWrapper<>();
+        queryWrapper.eq("user_id", userId);
+        queryWrapper.eq("type_id", articleId);
+        queryWrapper.eq("type", 1);
+        likeMapper.delete(queryWrapper);
+        return ResponseResult.success();
+    }
+
+    @Override
+    public ResponseResult<Boolean> isLikeArticle(Long articleId) {
+        if (articleId == null || articleId <= 0)
+            return ResponseResult.failure("文章编号参数错误");
+        Long userId = securityUtils.getCurrentUserId();
+        if (userId == null)
+            return ResponseResult.failure("用户未登录");
+        Article article = articleMapper.selectById(articleId);
+        if (article == null
+                || !Integer.valueOf(1).equals(article.getStatus())) {
+            throw new BusinessException("文章不存在或不是公开状态");
+        }
+
+            QueryWrapper<Like> queryWrapper = new QueryWrapper<>();
+            queryWrapper.eq("user_id", userId);
+            queryWrapper.eq("type_id", articleId);
+            queryWrapper.eq("type", 1);
+            Like like = likeMapper.selectOne(queryWrapper);
+            return ResponseResult.success(like != null);
 
     }
 }
