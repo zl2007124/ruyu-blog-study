@@ -131,6 +131,8 @@ public class SecurityConfiguration {
                 .authenticated()
                 .requestMatchers(HttpMethod.GET, "/favorite/article/*")
                 .authenticated()
+                .requestMatchers(HttpMethod.GET, "/favorite/mine")
+                .authenticated()
                 .anyRequest().denyAll());
 
 
