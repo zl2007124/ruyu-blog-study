@@ -93,4 +93,14 @@ public class CommentController {
                 pageSize
         );
     }
+    /**
+     * 后台删除文章评论。
+     */
+    @DeleteMapping("/back/delete/{id}")
+    @AccessLimit(seconds = 60, maxCount = 30)
+    public ResponseResult<Void> deleteAsAdmin(
+            @PathVariable("id") Long id) {
+
+        return commentService.deleteCommentAsAdmin(id);
+    }
 }

@@ -737,4 +737,31 @@ public class CommentServiceImpl implements CommentService {
         return ResponseResult.success(resultPage);
 
     }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public ResponseResult<Void> deleteCommentAsAdmin(Long id) {
+       Long userId = securityUtils.getCurrentUserId();
+       if (userId == null) {
+           throw new BusinessException("用户未登录");
+       }
+       if (id == null || id <= 0) {
+           throw new BusinessException("评论编号参数错误");
+       }
+       Comment comment = commentMapper.selectById(id);
+       if(comment==null||!Integer.valueOf(1).equals(comment.getType())){
+           throw new BusinessException("评论不存在");
+       }
+       UpdateWrapper<Comment> update = new UpdateWrapper<>();
+       update.eq("id", id);
+       update.eq("type", 1);
+       update.eq("is_deleted", 0);
+       update.set("is_deleted", 1);
+       update.set("update_time", new Date());
+
+       int rows = commentMapper.update(null, update);
+       if(rows != 1)
+           throw new BusinessException("评论状态已变化，请刷新后重试");
+       return ResponseResult.success();
+    }
 }

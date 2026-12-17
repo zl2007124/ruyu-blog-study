@@ -117,6 +117,10 @@ public class SecurityConfiguration {
                 .requestMatchers(HttpMethod.POST, "/comment/back/list")
                 .hasAuthority("blog:comment:list")
                 .requestMatchers(HttpMethod.GET, "/comment/reply/list").permitAll()
+                .requestMatchers(HttpMethod.DELETE, "/comment/back/delete/*")
+                .hasAuthority("blog:comment:delete")
+                .requestMatchers(HttpMethod.POST, "/like/article/*")
+                .authenticated()
                 .anyRequest().denyAll());
 
 
@@ -145,7 +149,9 @@ public class SecurityConfiguration {
                                 "/article/back/top",
                                 "/article/back/status",
                                 "/comment/back/audit",
-                                "/comment/back/list"
+                                "/comment/back/list",
+                                "/comment/back/delete/*",
+                                "/like/article/*"
                         )
                 );
       // 每次请求都根据 token 认证，不依赖 Session 保存登录身份

@@ -46,4 +46,7 @@ public interface CommentService {
      */
     ResponseResult<Page<CommentBackVO>> listBackComment(CommentQueryDTO dto);
 
+    /*
+    * 后台管理员逻辑删除文章评论*/
+    ResponseResult<Void> deleteCommentAsAdmin(Long id);
 }
