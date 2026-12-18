@@ -2,10 +2,14 @@ package xyz.kuailemao.controller;
 
 
 import jakarta.annotation.Resource;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import xyz.kuailemao.annotation.AccessLimit;
+import xyz.kuailemao.domain.DTO.RoleStatusDTO;
 import xyz.kuailemao.domain.response.ResponseResult;
 import xyz.kuailemao.domain.vo.RoleListVO;
 import xyz.kuailemao.service.RoleService;
@@ -26,5 +30,14 @@ public class RoleController {
     @AccessLimit(seconds = 60, maxCount = 30)
     public ResponseResult<List<RoleListVO>> listRoles() {
         return roleService.listRoles();
+    }
+
+    /**
+     * 修改角色状态：0启用、1停用。
+     */
+    @PostMapping("/update/status")
+    @AccessLimit(seconds = 60, maxCount = 30)
+    public ResponseResult<Void> updateRoleStatus(@RequestBody @Valid RoleStatusDTO dto) {
+        return roleService.updateRoleStatus(dto);
     }
 }

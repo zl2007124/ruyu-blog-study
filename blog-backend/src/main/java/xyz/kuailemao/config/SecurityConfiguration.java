@@ -135,6 +135,8 @@ public class SecurityConfiguration {
                 .authenticated()
                 .requestMatchers(HttpMethod.GET, "/role/list")
                 .hasAuthority("system:role:list")
+                .requestMatchers(HttpMethod.POST, "/role/update/status")
+                .hasAuthority("system:role:status:update")
                 .anyRequest().denyAll());
 
 
@@ -166,7 +168,8 @@ public class SecurityConfiguration {
                                 "/comment/back/list",
                                 "/comment/back/delete/*",
                                 "/like/article/*",
-                                "/favorite/article/*"
+                                "/favorite/article/*",
+                                "/role/update/status"
                         )
                 );
       // 每次请求都根据 token 认证，不依赖 Session 保存登录身份
