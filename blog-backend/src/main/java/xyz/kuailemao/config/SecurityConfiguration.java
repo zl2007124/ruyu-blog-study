@@ -133,6 +133,8 @@ public class SecurityConfiguration {
                 .authenticated()
                 .requestMatchers(HttpMethod.GET, "/favorite/mine")
                 .authenticated()
+                .requestMatchers(HttpMethod.GET, "/role/list")
+                .hasAuthority("system:role:list")
                 .anyRequest().denyAll());
 
 
