@@ -1,6 +1,7 @@
 package xyz.kuailemao.controller;
 
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -24,33 +25,38 @@ import xyz.kuailemao.interceptor.AccessLimitInterceptor;
 import xyz.kuailemao.service.ArticleBrowseService;
 import xyz.kuailemao.service.CategoryService;
 import xyz.kuailemao.service.TagService;
+import xyz.kuailemao.service.TokenBlacklistService;
 import xyz.kuailemao.utils.JwtUtils;
 import java.util.List;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-/** 实际Security规则与JWT过滤器；不修改真实账号权限，不连接数据库。 */
+/** 使用测试专用密钥和真实 JWT 过滤器，模拟数据库和黑名单。 */
 @WebMvcTest(controllers = {TagController.class, CategoryController.class, ArticleBrowseController.class},
+        properties = {"jwt.key=${random.uuid}", "jwt.expire=1"},
         excludeFilters = @ComponentScan.Filter(type = FilterType.ASSIGNABLE_TYPE,
                 classes = {WebConfig.class, AccessLimitInterceptor.class}))
-@Import(SecurityConfiguration.class)
+@Import({SecurityConfiguration.class, JwtUtils.class})
 class ManagementSecurityTest {
     @Autowired private MockMvc mvc;
     @MockBean private TagService tagService;
     @MockBean private CategoryService categoryService;
     @MockBean private ArticleBrowseService browseService;
-    @MockBean private JwtUtils jwtUtils;
+    @Autowired private JwtUtils jwtUtils;
+    @MockBean private TokenBlacklistService tokenBlacklistService;
     @MockBean private UserMapper userMapper;
     @MockBean private RoleMapper roleMapper;
     @MockBean private PermissionMapper permissionMapper;
+    private String token;
 
     @BeforeEach
     void loginWithoutPermissions() {
-        when(jwtUtils.parseTokenAndGetUserId("valid")).thenReturn(1L);
+        token = jwtUtils.createToken(1L, "security-test", 1);
         User user = new User();
         user.setId(1L);
         user.setUsername("security-test");
+        user.setTokenVersion(1);
         user.setIsDisable(0);
         user.setIsDeleted(0);
         when(userMapper.selectById(1L)).thenReturn(user);
@@ -63,10 +69,27 @@ class ManagementSecurityTest {
             "POST,/tag/back/search", "PUT,/tag", "PUT,/tag/back/add",
             "POST,/tag/back/update", "DELETE,/tag/back/delete"})
     void anonymousAndUnprivilegedRequestsAreRejected(String method, String path) throws Exception {
-        mvc.perform(request(HttpMethod.valueOf(method), path)).andExpect(status().isForbidden());
+        mvc.perform(request(HttpMethod.valueOf(method), path)).andExpect(status().isUnauthorized());
         mvc.perform(request(HttpMethod.valueOf(method), path)
-                .header("Authorization", "Bearer valid")).andExpect(status().isForbidden());
+                .header("Authorization", "Bearer " + token)).andExpect(status().isForbidden());
         verifyNoInteractions(tagService, categoryService);
+    }
+
+    @Test
+    void revokedTokenIsRejectedBeforeUserLookup() throws Exception {
+        String tokenId = jwtUtils.verifyToken(token).getId();
+        when(tokenBlacklistService.isRevoked(tokenId)).thenReturn(true);
+        mvc.perform(get("/tag/back/list").header("Authorization", "Bearer " + token))
+                .andExpect(status().isUnauthorized());
+        verifyNoInteractions(userMapper, tagService);
+    }
+
+    @Test
+    void oldTokenVersionIsRejectedBeforeRoleLookup() throws Exception {
+        String oldToken = jwtUtils.createToken(1L, "security-test", 0);
+        mvc.perform(get("/tag/back/list").header("Authorization", "Bearer " + oldToken))
+                .andExpect(status().isUnauthorized());
+        verifyNoInteractions(roleMapper, tagService);
     }
 
     @ParameterizedTest
@@ -85,7 +108,7 @@ class ManagementSecurityTest {
         when(permissionMapper.selectPermissionsByRoleId(1L)).thenReturn(List.of(permission));
         String body = "DELETE".equals(method) ? "[1]"
                 : "{\"id\":1,\"tagName\":\"学习标签\",\"categoryName\":\"学习分类\"}";
-        mvc.perform(request(HttpMethod.valueOf(method), path).header("Authorization", "Bearer valid")
+        mvc.perform(request(HttpMethod.valueOf(method), path).header("Authorization", "Bearer " + token)
                 .contentType(MediaType.APPLICATION_JSON).content(body)).andExpect(status().isOk());
     }
 

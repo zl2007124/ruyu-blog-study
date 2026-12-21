@@ -3,6 +3,8 @@ package xyz.kuailemao.config;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.annotation.Resource;
 import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.security.authorization.AuthorityAuthorizationManager;
+import org.springframework.security.authorization.AuthorizationManagers;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.http.SessionCreationPolicy;
@@ -133,10 +135,26 @@ public class SecurityConfiguration {
                 .authenticated()
                 .requestMatchers(HttpMethod.GET, "/favorite/mine")
                 .authenticated()
+                // 登录用户只查自己的路由，具体菜单由 Service 根据有效角色筛选。
+                .requestMatchers(HttpMethod.GET, "/menu/router/list/0").authenticated()
                 .requestMatchers(HttpMethod.GET, "/role/list")
                 .hasAuthority("system:role:list")
                 .requestMatchers(HttpMethod.POST, "/role/update/status")
                 .hasAuthority("system:role:status:update")
+                .requestMatchers(HttpMethod.GET, "/user/role/ids/*")
+                .hasAuthority("system:role:user:list")
+                .requestMatchers(HttpMethod.POST, "/user/role/assign")
+                .access(AuthorizationManagers.allOf(
+                        AuthorityAuthorizationManager.hasAuthority("system:user:role:add"),
+                        AuthorityAuthorizationManager.hasAuthority("system:user:role:delete")
+                ))
+                .requestMatchers(HttpMethod.GET, "/role/permission/list", "/role/permission/ids/*")
+                .hasAuthority("system:permission:list")
+                .requestMatchers(HttpMethod.POST, "/role/permission/assign")
+                .access(AuthorizationManagers.allOf(
+                        AuthorityAuthorizationManager.hasAuthority("system:permission:role:add"),
+                        AuthorityAuthorizationManager.hasAuthority("system:permission:role:delete")
+                ))
                 .anyRequest().denyAll());
 
 
@@ -169,7 +187,9 @@ public class SecurityConfiguration {
                                 "/comment/back/delete/*",
                                 "/like/article/*",
                                 "/favorite/article/*",
-                                "/role/update/status"
+                                "/role/update/status",
+                                "/user/role/assign",
+                                "/role/permission/assign"
                         )
                 );
       // 每次请求都根据 token 认证，不依赖 Session 保存登录身份
