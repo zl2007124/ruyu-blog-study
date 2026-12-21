@@ -18,6 +18,7 @@ import xyz.kuailemao.exceptions.BusinessException;
 import xyz.kuailemao.mapper.UserMapper;
 import xyz.kuailemao.service.EmailCodeService;
 import xyz.kuailemao.service.FileService;
+import xyz.kuailemao.service.LoginLogService;
 import xyz.kuailemao.service.UserService;
 import xyz.kuailemao.utils.JwtUtils;
 import xyz.kuailemao.utils.SecurityUtils;
@@ -44,6 +45,8 @@ public class UserServiceImpl implements UserService {
     private HttpServletRequest request;
     @Resource
     private EmailCodeService emailCodeService;
+    @Resource
+    private LoginLogService loginLogService;
 
     private User validatePasswordChange(UserPasswordDTO dto){
 
@@ -81,14 +84,31 @@ public class UserServiceImpl implements UserService {
         condition.eq("is_deleted", 0);
         User user = userMapper.selectOne(condition);
         if (user == null) {
+            loginLogService.recordLoginLog(
+                    null,
+                    1,
+                    "用户名或密码错误"
+            );
             return ResponseResult.failure("用户名或密码错误");
         }
+
         //存的是 BCrypt 处理后的密码值
+
         if (!passwordEncoder.matches(password, user.getPassword())) {
+            loginLogService.recordLoginLog(
+                    user.getUsername(),
+                    1,
+                    "用户名或密码错误"
+            );
             return ResponseResult.failure("用户名或密码错误");
         }
 
         if (user.getIsDisable() == null || user.getIsDisable() != 0) {
+            loginLogService.recordLoginLog(
+                    user.getUsername(),
+                    1,
+                    "账号已被禁用"
+            );
             return ResponseResult.failure("账号已被禁用");
         }
 
@@ -97,7 +117,11 @@ public class UserServiceImpl implements UserService {
                 user.getUsername(),
                 user.getTokenVersion()
         );
-
+        loginLogService.recordLoginLog(
+                user.getUsername(),
+                0,
+                "登录成功"
+        );
         return ResponseResult.success(token);
     }
 

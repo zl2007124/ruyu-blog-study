@@ -27,7 +27,7 @@ public class GlobalExceptionControllerHandler {
      */
     @ExceptionHandler(BusinessException.class)
     public ResponseResult<Void> handleBusinessException(BusinessException e) {
-        log.warn("业务异常：{}", e.getMessage());
+        log.warn("业务异常，错误码为{}", e.getCode());
         return ResponseResult.failure(e.getCode(), e.getMessage());
     }
 
@@ -48,7 +48,10 @@ public class GlobalExceptionControllerHandler {
      */
     @ExceptionHandler(Exception.class)
     public ResponseResult<Void> handleException(Exception e) {
-        log.error("系统异常：", e);
+        // 异常消息和嵌套异常可能包含凭证，仅保留异常类型和出错位置。
+        StackTraceElement[] stack = e.getStackTrace();
+        String location = stack.length == 0 ? "未知位置" : stack[0].toString();
+        log.error("系统异常，类型为{}，位置为{}", e.getClass().getSimpleName(), location);
         return ResponseResult.failure(RespEnum.OTHER_ERROR.getCode(), RespEnum.OTHER_ERROR.getMsg());
     }
 }

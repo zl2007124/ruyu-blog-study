@@ -4,6 +4,7 @@ import jakarta.annotation.Resource;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;
 import xyz.kuailemao.annotation.AccessLimit;
+import xyz.kuailemao.annotation.LogAnnotation;
 import xyz.kuailemao.domain.DTO.SearchTagDTO;
 import xyz.kuailemao.domain.DTO.TagDTO;
 import xyz.kuailemao.domain.response.ResponseResult;
@@ -39,18 +40,21 @@ public class TagController {
     }
 
     @PutMapping({"", "/back/add"})
+    @LogAnnotation(module = "标签管理", operation = "新增标签")
     public ResponseResult<Void> add(@RequestBody @Valid TagDTO dto) {
         tagService.add(dto);
         return ResponseResult.success();
     }
 
     @PostMapping("/back/update")
+    @LogAnnotation(module = "标签管理", operation = "修改标签", idLabel = "标签")
     public ResponseResult<Void> update(@RequestBody @Valid TagDTO dto) {
         tagService.update(dto);
         return ResponseResult.success();
     }
 
     @DeleteMapping("/back/delete")
+    @LogAnnotation(module = "标签管理", operation = "删除标签", idLabel = "标签")
     public ResponseResult<Void> delete(@RequestBody List<Long> ids) {
         tagService.delete(ids);
         return ResponseResult.success();

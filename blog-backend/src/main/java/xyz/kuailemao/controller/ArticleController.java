@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import xyz.kuailemao.annotation.AccessLimit;
+import xyz.kuailemao.annotation.LogAnnotation;
 import xyz.kuailemao.domain.DTO.*;
 import xyz.kuailemao.domain.entity.Article;
 import xyz.kuailemao.domain.response.ResponseResult;
@@ -72,6 +73,7 @@ public class ArticleController {
      * 新增文章（需登录 + 权限校验）
      */
     @PostMapping
+    @LogAnnotation(module = "文章管理", operation = "新增文章")
     public ResponseResult<Void> add(@RequestBody @Valid ArticleAddDTO articleAddDTO) {
        return articleService.addArticle(articleAddDTO);
     }
@@ -80,6 +82,7 @@ public class ArticleController {
      * 修改文章
      */
     @PutMapping
+    @LogAnnotation(module = "文章管理", operation = "修改文章")
     public ResponseResult<Void> update(@RequestBody @Valid ArticleUpdateDTO articleUpdateDTO) {
         return articleService.updateArticle(articleUpdateDTO);
     }
@@ -88,12 +91,14 @@ public class ArticleController {
      * 删除文章
      */
     @DeleteMapping("/{id}")
+    @LogAnnotation(module = "文章管理", operation = "删除文章", idLabel = "文章")
     public ResponseResult<Void> delete(@PathVariable Long id) {
         return articleService.deleteArticle(id);
     }
   /*
   * 文章置顶*/
     @PostMapping("/back/top")
+    @LogAnnotation(module = "文章管理", operation = "修改文章置顶状态")
     @AccessLimit(seconds = 60, maxCount = 30)
     public ResponseResult<Void> updateTop(
             @RequestBody @Valid ArticleTopDTO dto) {
@@ -103,6 +108,7 @@ public class ArticleController {
     /*
      * 修改文章状态*/
     @PostMapping("/back/status")
+    @LogAnnotation(module = "文章管理", operation = "修改文章状态")
     @AccessLimit(seconds = 60, maxCount = 30)
     public ResponseResult<Void> updateStatus(
             @RequestBody @Valid ArticleStatusDTO dto) {

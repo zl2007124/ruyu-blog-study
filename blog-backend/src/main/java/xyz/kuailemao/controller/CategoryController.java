@@ -8,6 +8,7 @@ import jakarta.validation.Valid;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import xyz.kuailemao.annotation.AccessLimit;
+import xyz.kuailemao.annotation.LogAnnotation;
 import xyz.kuailemao.domain.DTO.CategoryDTO;
 import xyz.kuailemao.domain.vo.CategoryVO;
 import xyz.kuailemao.domain.response.ResponseResult;
@@ -45,6 +46,7 @@ public class CategoryController {
     }
 
     @PutMapping("/back/add")
+    @LogAnnotation(module = "分类管理", operation = "新增分类")
     @Operation(summary = "添加分类")
     @AccessLimit(seconds = 60, maxCount = 30)
     public ResponseResult<Void> addCategory(@RequestBody @Valid CategoryDTO categoryDTO) {
@@ -52,12 +54,14 @@ public class CategoryController {
     }
 
     @PostMapping("/back/update")
+    @LogAnnotation(module = "分类管理", operation = "修改分类", idLabel = "分类")
     @Operation(summary = "修改分类")
     @AccessLimit(seconds = 60, maxCount = 30)
     public ResponseResult<Void> updateCategory(@RequestBody @Valid CategoryDTO categoryDTO) {
         return categoryService.updateCategory(categoryDTO);
     }
     @DeleteMapping("/back/delete")
+    @LogAnnotation(module = "分类管理", operation = "删除分类", idLabel = "分类")
     @Operation(summary ="删除分类")
     @AccessLimit(seconds= 60,maxCount = 30)
     public ResponseResult<Void> deleteCategory(@RequestBody List<Long> ids) {

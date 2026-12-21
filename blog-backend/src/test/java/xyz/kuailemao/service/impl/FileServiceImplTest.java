@@ -10,6 +10,8 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.util.ReflectionTestUtils;
 import xyz.kuailemao.domain.response.ResponseResult;
@@ -26,7 +28,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
-@ExtendWith(MockitoExtension.class)
+@ExtendWith({MockitoExtension.class, OutputCaptureExtension.class})
 class FileServiceImplTest {
 
     @Mock
@@ -124,12 +126,26 @@ class FileServiceImplTest {
     }
 
     @Test
-    void reportsPresignFailureInsteadOfReturningSuccess() throws Exception {
+    void reportsPresignFailureInsteadOfReturningSuccess(CapturedOutput output) throws Exception {
         loggedIn();
-        when(minioClient.getPresignedObjectUrl(any())).thenThrow(new IllegalStateException("test failure"));
+        when(minioClient.getPresignedObjectUrl(any())).thenThrow(new IllegalStateException("signature=private-marker"));
         byte[] bytes = image("png", 2, 2);
         BusinessException error = assertThrows(BusinessException.class,
                 () -> service.uploadImage(new MockMultipartFile("file", bytes)));
         assertEquals("生成图片预览地址失败", error.getMessage());
+        assertFalse(output.getAll().contains("private-marker"));
+    }
+
+    @Test
+    void uploadAndCoverFailuresHideStorageDetails(CapturedOutput output) throws Exception {
+        loggedIn();
+        when(minioClient.putObject(any())).thenThrow(new IllegalStateException("signature=private-marker"));
+        when(minioClient.statObject(any())).thenThrow(new IllegalStateException("key=private-marker"));
+        byte[] bytes = image("png", 2, 2);
+        assertThrows(BusinessException.class,
+                () -> service.uploadImage(new MockMultipartFile("file", bytes)));
+        assertThrows(BusinessException.class, () -> service.validateImageOwner("123/private-marker.png"));
+        assertTrue(output.getAll().contains("IllegalStateException"));
+        assertFalse(output.getAll().contains("private-marker"));
     }
 }

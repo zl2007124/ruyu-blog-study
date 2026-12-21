@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import xyz.kuailemao.annotation.AccessLimit;
+import xyz.kuailemao.annotation.LogAnnotation;
 import xyz.kuailemao.domain.DTO.RoleStatusDTO;
 import xyz.kuailemao.domain.response.ResponseResult;
 import xyz.kuailemao.domain.vo.RoleListVO;
@@ -18,6 +19,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/role")
+
 public class RoleController {
 
     @Resource
@@ -37,6 +39,7 @@ public class RoleController {
      */
     @PostMapping("/update/status")
     @AccessLimit(seconds = 60, maxCount = 30)
+    @LogAnnotation(module = "角色管理", operation = "修改角色状态")
     public ResponseResult<Void> updateRoleStatus(@RequestBody @Valid RoleStatusDTO dto) {
         return roleService.updateRoleStatus(dto);
     }

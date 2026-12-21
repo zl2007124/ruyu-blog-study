@@ -9,7 +9,6 @@ import java.lang.annotation.Target;
 /**
  * 操作日志注解。
  * 标注在 Controller 方法上，配合 AOP 切面自动记录操作日志。
- * （注解定义已提供，切面 LogAspect 需要你自己实现）
  */
 @Documented
 @Target(ElementType.METHOD)
@@ -21,4 +20,7 @@ public @interface LogAnnotation {
 
     /** 操作描述，如 "新增文章" */
     String operation() default "";
+
+    /** 删除操作和分类、标签修改共用的编号前缀，例如删除文章时填写“文章”。 */
+    String idLabel() default "";
 }

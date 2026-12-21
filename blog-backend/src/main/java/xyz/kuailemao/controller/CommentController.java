@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import xyz.kuailemao.annotation.AccessLimit;
+import xyz.kuailemao.annotation.LogAnnotation;
 import xyz.kuailemao.domain.DTO.CommentAddDTO;
 import xyz.kuailemao.domain.DTO.CommentAuditDTO;
 import xyz.kuailemao.domain.DTO.CommentQueryDTO;
@@ -62,6 +63,7 @@ public class CommentController {
     * 修改评论审核状态*/
 
     @PostMapping("/back/audit")
+    @LogAnnotation(module = "评论管理", operation = "审核评论")
     @AccessLimit(seconds=60,maxCount = 30)
     public ResponseResult<Void> audit(
             @RequestBody @Valid CommentAuditDTO dto){
@@ -97,6 +99,7 @@ public class CommentController {
      * 后台删除文章评论。
      */
     @DeleteMapping("/back/delete/{id}")
+    @LogAnnotation(module = "评论管理", operation = "后台删除评论", idLabel = "评论")
     @AccessLimit(seconds = 60, maxCount = 30)
     public ResponseResult<Void> deleteAsAdmin(
             @PathVariable("id") Long id) {

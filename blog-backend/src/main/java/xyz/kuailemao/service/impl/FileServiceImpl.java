@@ -91,7 +91,7 @@ public class FileServiceImpl implements FileService {
         } catch (BusinessException e) {
             throw e;
         } catch (Exception e) {
-            log.error("图片上传或生成预览地址失败", e);
+            log.error("图片上传或生成预览地址失败，异常类型为{}", e.getClass().getSimpleName());
             throw new BusinessException("图片上传失败");
         }
     }
@@ -169,7 +169,7 @@ public class FileServiceImpl implements FileService {
             );
 
         } catch (Exception e) {
-            log.error("生成图片预览地址失败", e);
+            log.error("生成图片预览地址失败，异常类型为{}", e.getClass().getSimpleName());
             throw new BusinessException("生成图片预览地址失败");
         }
     }
@@ -196,7 +196,7 @@ public class FileServiceImpl implements FileService {
                             .build()
             );
         } catch (Exception e) {
-            log.error("检查封面文件失败", e);
+            log.error("检查封面文件失败，异常类型为{}", e.getClass().getSimpleName());
             throw new BusinessException("封面图片不存在或暂时无法访问");
         }
     }
