@@ -27,6 +27,7 @@ import static org.junit.jupiter.api.Assertions.*;
 @EnabledIfEnvironmentVariable(named = "BLOG_DB_TESTS", matches = "true")
 @ActiveProfiles("dev")
 @SpringBootTest(properties = {"spring.quartz.auto-startup=false",
+        "blog.comment-notice.retry-enabled=false",
         "spring.rabbitmq.listener.simple.auto-startup=false", "spring.rabbitmq.listener.direct.auto-startup=false"})
 @Transactional
 class SupplementaryBusinessIntegrationTest {

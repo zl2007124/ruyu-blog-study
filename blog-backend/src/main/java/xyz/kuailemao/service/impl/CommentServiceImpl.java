@@ -17,6 +17,7 @@ import xyz.kuailemao.domain.DTO.CommentAuditDTO;
 import xyz.kuailemao.domain.DTO.CommentQueryDTO;
 import xyz.kuailemao.domain.entity.Article;
 import xyz.kuailemao.domain.entity.Comment;
+import xyz.kuailemao.domain.entity.CommentNotice;
 import xyz.kuailemao.domain.entity.User;
 import xyz.kuailemao.domain.response.ResponseResult;
 import xyz.kuailemao.domain.vo.CommentBackVO;
@@ -25,6 +26,7 @@ import xyz.kuailemao.domain.vo.CommentReplyVO;
 import xyz.kuailemao.exceptions.BusinessException;
 import xyz.kuailemao.mapper.ArticleMapper;
 import xyz.kuailemao.mapper.CommentMapper;
+import xyz.kuailemao.mapper.CommentNoticeMapper;
 import xyz.kuailemao.mapper.UserMapper;
 import xyz.kuailemao.service.CommentService;
 import xyz.kuailemao.service.FileService;
@@ -57,6 +59,8 @@ public class CommentServiceImpl implements CommentService {
     private UserMapper userMapper;
     @Resource
     private FileService fileService;
+    @Resource
+    private CommentNoticeMapper commentNoticeMapper;
 
     private void checkCommentCanBeApproved(Comment comment) {
         if (!Integer.valueOf(1).equals(comment.getType())
@@ -168,12 +172,12 @@ public class CommentServiceImpl implements CommentService {
     /**
      * 仅在事务内调用：事务提交成功后投递评论通知。
      */
-    private void sendCommentNoticeAfterCommit(Long commentId) {
+    private void sendCommentNoticeAfterCommit(Long noticeId) {
         TransactionSynchronization callback =
                 new TransactionSynchronization() {
                     @Override
                     public void afterCommit() {
-                        String message = String.valueOf(commentId);
+                        String message = String.valueOf(noticeId);
 
                         try {
                             rabbitTemplate.convertAndSend(
@@ -182,8 +186,8 @@ public class CommentServiceImpl implements CommentService {
                             );
                         } catch (AmqpException e) {
                             log.error(
-                                    "评论{}审核已提交，但通知投递失败，异常类型：{}",
-                                    commentId,
+                                    "通知任务{}投递失败，异常类型为{}",
+                                    noticeId,
                                     e.getClass().getSimpleName()
                             );
                         }
@@ -376,6 +380,30 @@ public class CommentServiceImpl implements CommentService {
         Page<Comment> commentPage = new Page<>(page, pageSize);
 
         return commentMapper.selectPage(commentPage, condition);
+    }
+    /**
+     * 创建评论通知任务
+     */
+    private Long createCommentNotice(Long commentId) {
+
+        CommentNotice notice = new CommentNotice();
+
+        notice.setCommentId(commentId);
+        notice.setStatus(0);
+        notice.setRetryCount(0);
+
+        // 两分钟后允许进行补偿
+        long nextTime = System.currentTimeMillis() + 2 * 60 * 1000;
+
+        notice.setNextRetryTime(new Date(nextTime));
+
+        int rows = commentNoticeMapper.insert(notice);
+
+        if (rows != 1 || notice.getId() == null) {
+            throw new BusinessException("创建评论通知任务失败");
+        }
+
+        return notice.getId();
     }
     /**
      * 将Comment对象转换为CommentBackVO对象
@@ -715,7 +743,10 @@ public class CommentServiceImpl implements CommentService {
         }
         if (Integer.valueOf(0).equals(oldStatus)
                 && Integer.valueOf(1).equals(targetStatus)) {
-            sendCommentNoticeAfterCommit(comment.getId());
+            // 创建通知记录
+            Long noticeId = createCommentNotice(comment.getId());
+
+            sendCommentNoticeAfterCommit(noticeId);
         }
         return ResponseResult.success();
     }
